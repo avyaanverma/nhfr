@@ -1,6 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
 import { eq } from 'drizzle-orm';
-import { adminAuth } from '../lib/firebase-admin.ts';
 import { db } from '../db/index.ts';
 import { doctorProfiles, patients, userAccounts } from '../db/schema.ts';
 import type { ActiveActor, DemoPersonaKey, UserRole } from '../types/nhfr.ts';
@@ -67,10 +66,11 @@ export const resolveActor = async (
         : null;
 
     const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
+    if (process.env['FIREBASE_PROJECT_ID'] && authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.slice('Bearer '.length).trim();
       if (token) {
         try {
+          const { adminAuth } = await import('../lib/firebase-admin.ts');
           const decoded = await adminAuth.verifyIdToken(token);
           const email = decoded.email ?? `${decoded.uid}@firebase.nhfr.in`;
           const fullName = decoded.name || email.split('@')[0] || 'NHFR User';
