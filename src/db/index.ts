@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
@@ -25,6 +26,18 @@ function buildPoolConfig(): PoolConfig {
   const explicitSsl = process.env['SQL_SSL'];
 
   if (connectionString) {
+    const url = new URL(connectionString);
+    if (url.hostname.endsWith('.pooler.supabase.com')) {
+      // pg parses sslmode after the explicit TLS options and would discard our CA.
+      url.searchParams.delete('sslmode');
+      return {
+        connectionString: url.href,
+        ssl: { ca: readFileSync(path.resolve('src/db/supabase-ca.crt'), 'utf8'), rejectUnauthorized: true },
+        max: isServerless ? 3 : 10,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 15000,
+      };
+    }
     const isLocal =
       connectionString.includes('localhost') || connectionString.includes('127.0.0.1');
     const useSsl =
