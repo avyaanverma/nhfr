@@ -1,0 +1,842 @@
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  MapPin,
+  Phone,
+  Search,
+  ShieldCheck,
+  UserCheck,
+} from 'lucide-react';
+import { apiRequest } from '../lib/api.ts';
+import { auth, signInWithGoogle } from '../lib/firebase.ts';
+import { PERSONA_OPTIONS } from '../components/layout/AppShell.tsx';
+import type { DemoPersonaKey, DirectoryDoctor } from '../types/nhfr.ts';
+
+interface PublicStats {
+  verifiedDoctorsCount: number;
+  verifiedFacilitiesCount: number;
+  totalReferralsCoordinated: number;
+  activeBroadcastsCount: number;
+  emergencyHubs: { id: string; name: string; city: string; emergencyPhone: string }[];
+}
+
+const ROUTE_STOPS = [
+  {
+    id: 'created',
+    label: 'Created',
+    summary: 'Referring clinician records explicit patient consent, urgency, anonymized triage summary, and optional prescription image.',
+    visibility: 'Consent recorded. Prescription stays encrypted.',
+  },
+  {
+    id: 'broadcast',
+    label: 'Wave broadcast',
+    summary: 'Matching NMC-verified specialists in the chosen city and radius receive the anonymized summary at the same time.',
+    visibility: 'No patient name, phone number, or ABHA ID leaves the room.',
+  },
+  {
+    id: 'claim',
+    label: 'Atomic claim',
+    summary: 'The first specialist to accept wins an atomic lock. Every other offer closes automatically so two hospitals never double-book.',
+    visibility: 'Full notes and 15-minute signed prescription unlock for the winner only.',
+  },
+  {
+    id: 'attended',
+    label: 'Visit attended',
+    summary: 'The receiving team marks the patient as attended when they arrive at the facility, updating the referring clinician and patient.',
+    visibility: 'Live status syncs across every workspace.',
+  },
+  {
+    id: 'closed',
+    label: 'Closed',
+    summary: 'A short outcome summary returns to the referring clinician and the patient, completing the closed-loop referral record.',
+    visibility: 'Append-only audit trail retained for governance review.',
+  },
+];
+
+const ROLE_VIEWS: {
+  persona: DemoPersonaKey;
+  label: string;
+  heading: string;
+  description: string;
+  sees: string[];
+  action: string;
+}[] = [
+  {
+    persona: 'dr_sharma',
+    label: 'Referring doctor',
+    heading: 'Send once, watch the pool respond live.',
+    description:
+      'Replace one-to-one phone calls with wave-based targeting across verified specialists. Track notified, viewed, declined, and info-requested counts in real time.',
+    sees: [
+      'Patient record, consent checkbox, and prescription upload',
+      'Live countdown timer with demo timeout trigger',
+      'Assigned specialist details and closed-loop outcome note',
+    ],
+    action: 'Open doctor console',
+  },
+  {
+    persona: 'dr_patel',
+    label: 'Receiving specialist',
+    heading: 'Triage fast, claim atomically.',
+    description:
+      'Review clean anonymized summaries sorted by urgency. One tap claims the case via database lock, declines with a reason, or asks the referring doctor a question.',
+    sees: [
+      'Anonymized age, sex, city, specialty, and triage summary',
+      'Online availability toggle for incoming broadcasts',
+      'Unlocked patient details and lightbox prescription after accept',
+    ],
+    action: 'Open incoming pool',
+  },
+  {
+    persona: 'patient_aarav',
+    label: 'Patient portal',
+    heading: 'Know where care stands at every step.',
+    description:
+      'Follow a five-step tracker from creation to closure. If no specialist accepts before the window ends, choose any verified doctor yourself without restarting.',
+    sees: [
+      'Five-step referral journey with live countdown',
+      'Confirmed doctor, facility address, phone, and OPD fee',
+      'Consent scope record and direct specialist fallback picker',
+    ],
+    action: 'Open patient tracker',
+  },
+  {
+    persona: 'nhfr_admin',
+    label: 'NHFR governance',
+    heading: 'Verify credentials, tune rules, audit everything.',
+    description:
+      'Onboard and verify clinicians before they enter broadcast pools. Adjust default wave sizes and fallback deadlines without touching referral records.',
+    sees: [
+      'Verification queue with NMC registration and add-doctor flow',
+      'Wave size, escalation interval, and timeout rules',
+      'Complaints desk and append-only global audit log',
+    ],
+    action: 'Open admin console',
+  },
+];
+
+export function PublicHeader({
+  currentPath,
+  onNavigate,
+  onEnterWorkspace,
+}: {
+  currentPath: string;
+  onNavigate: (path: string) => void;
+  onEnterWorkspace: () => void;
+}) {
+  return (
+    <header className="sticky top-0 z-30 bg-[#F5F7F6]/92 backdrop-blur-sm border-b border-[#D3DDD9]">
+      <div className="max-w-[1320px] mx-auto px-5 lg:px-10 h-[72px] flex items-center justify-between gap-6">
+        <button
+          type="button"
+          onClick={() => onNavigate('/')}
+          className="font-display font-bold text-[1.3rem] tracking-[-0.025em] text-[#111816] whitespace-nowrap shrink-0"
+        >
+          NHFR
+        </button>
+
+        <nav className="hidden md:flex items-center gap-8 text-[15px] font-[460] text-[#43524E]">
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#111816] ${
+              currentPath === '/' ? 'text-[#0D5C54] font-semibold' : ''
+            }`}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('/directory')}
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#111816] ${
+              currentPath === '/directory' ? 'text-[#0D5C54] font-semibold' : ''
+            }`}
+          >
+            Directory
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('/auth/login')}
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#111816] ${
+              currentPath === '/auth/login' ? 'text-[#0D5C54] font-semibold' : ''
+            }`}
+          >
+            Sign in
+          </button>
+        </nav>
+
+        <button
+          type="button"
+          onClick={onEnterWorkspace}
+          className="ts-button !min-block-size-[2.5rem] !py-2 !px-5 !text-[14px]"
+        >
+          <span>Enter workspace</span>
+        </button>
+      </div>
+    </header>
+  );
+}
+
+export function LandingPage({
+  onNavigate,
+  onSelectPersona,
+}: {
+  onNavigate: (path: string) => void;
+  onSelectPersona: (persona: DemoPersonaKey) => void;
+}) {
+  const [stats, setStats] = useState<PublicStats | null>(null);
+  const [imgError, setImgError] = useState(false);
+  const [activeStop, setActiveStop] = useState(ROUTE_STOPS[1]);
+  const [activeRole, setActiveRole] = useState(ROLE_VIEWS[0]);
+
+  useEffect(() => {
+    apiRequest<PublicStats>('/api/v1/public/stats').then(setStats).catch(() => {});
+  }, []);
+
+  return (
+    <div className="bg-[#F5F7F6] text-[#111816]">
+      {/* Section 1: Terrain Diagonal Opening */}
+      <section className="max-w-[1320px] mx-auto px-5 lg:px-10 pt-10 pb-14 lg:pt-14 lg:pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
+          <div className="lg:col-span-8">
+            <h1 className="ts-title text-[clamp(2.5rem,6vw,5.1rem)] text-[#111816]">
+              Closed-loop referrals across India, matched in one broadcast.
+            </h1>
+          </div>
+
+          <div className="lg:col-span-4 lg:pb-2 space-y-5">
+            <p className="text-[16px] lg:text-[17px] text-[#43524E] leading-[1.55] max-w-[36ch]">
+              Send an anonymized triage summary to verified specialists. The first to accept unlocks the prescription under explicit patient consent.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onSelectPersona('dr_sharma')}
+                className="ts-button"
+              >
+                <span>Launch doctor demo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/directory')}
+                className="ts-button-ghost"
+              >
+                Browse directory
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Full-width hero photography frame with calm diagonal route stroke */}
+        <div className="mt-10 lg:mt-12 relative rounded-2xl overflow-hidden bg-[#172724] aspect-[16/9] lg:aspect-[21/9]">
+          {!imgError ? (
+            <img
+              src="/src/assets/images/hero_clinical_hub_1797575047514.jpg"
+              alt="Clinical referral coordination center"
+              referrerPolicy="no-referrer"
+              onError={() => setImgError(true)}
+              className="w-full h-full object-cover object-center"
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-[#0D5C54] to-[#111816]" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#111816]/55 via-[#111816]/10 to-transparent pointer-events-none" />
+          <svg
+            viewBox="0 0 1200 420"
+            preserveAspectRatio="none"
+            className="hidden sm:block absolute inset-0 w-full h-full pointer-events-none"
+            aria-hidden="true"
+          >
+            <path
+              d="M -20 355 C 240 315, 340 245, 560 220 C 790 194, 920 115, 1220 65"
+              fill="none"
+              stroke="rgba(255,255,255,0.68)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              className="terrain-route-line"
+            />
+            <circle cx="560" cy="220" r="6" fill="#FFFFFF" />
+            <circle cx="940" cy="122" r="5" fill="rgba(255,255,255,0.9)" />
+          </svg>
+          <p className="absolute bottom-5 left-6 right-6 text-[13px] text-white/90 flex flex-wrap items-center justify-between gap-2">
+            <span>Referring clinic to confirmed specialist, tracked end to end.</span>
+            {stats?.emergencyHubs?.[0] && (
+              <span className="font-mono tabular-nums text-white">
+                24x7 hub: {stats.emergencyHubs[0].name} ({stats.emergencyHubs[0].emergencyPhone})
+              </span>
+            )}
+          </p>
+        </div>
+      </section>
+
+      {/* Section 2: Scope / Live Network Strip (Open Hairline Grid, No Cards) */}
+      <section className="border-y border-[#D3DDD9] bg-[#EDF2EF]/60">
+        <div className="max-w-[1320px] mx-auto px-5 lg:px-10 py-10 lg:py-12">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 lg:divide-x divide-[#CFDAD5]">
+            <div className="lg:pr-6">
+              <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
+                {stats ? stats.verifiedDoctorsCount : '—'}
+              </p>
+              <p className="mt-2.5 text-[14px] text-[#43524E]">Verified specialists</p>
+            </div>
+            <div className="lg:px-8">
+              <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
+                {stats ? stats.verifiedFacilitiesCount : '—'}
+              </p>
+              <p className="mt-2.5 text-[14px] text-[#43524E]">Accredited facilities</p>
+            </div>
+            <div className="lg:px-8">
+              <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
+                {stats ? stats.totalReferralsCoordinated : '—'}
+              </p>
+              <p className="mt-2.5 text-[14px] text-[#43524E]">Referrals coordinated</p>
+            </div>
+            <div className="lg:pl-8">
+              <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#0D5C54] leading-none">
+                {stats ? stats.activeBroadcastsCount : '—'}
+              </p>
+              <p className="mt-2.5 text-[14px] text-[#43524E]">Active live broadcasts</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: The Real Route (Interactive 5-Stop SVG Path) */}
+      <section className="max-w-[1320px] mx-auto px-5 lg:px-10 py-16 lg:py-24">
+        <div className="max-w-2xl">
+          <h2 className="ts-title text-[clamp(1.9rem,3.5vw,2.9rem)] text-[#111816]">
+            Every referral follows one visible route.
+          </h2>
+          <p className="mt-4 text-[16px] text-[#43524E] leading-relaxed">
+            Select a stop along the path to see what changes and which details stay locked.
+          </p>
+        </div>
+
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          <div className="lg:col-span-7">
+            <div className="relative pl-6 lg:pl-0">
+              {/* Mobile vertical line / Desktop horizontal line */}
+              <div className="lg:hidden absolute left-[7px] top-3 bottom-3 w-[1.5px] bg-[#C5D2CD]" />
+              <div className="hidden lg:block absolute left-4 right-4 top-[11px] h-[1.5px] bg-[#C5D2CD]" />
+              <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5 lg:gap-3">
+                {ROUTE_STOPS.map((stop) => {
+                  const selected = stop.id === activeStop.id;
+                  return (
+                    <button
+                      key={stop.id}
+                      type="button"
+                      onClick={() => setActiveStop(stop)}
+                      className="group relative flex lg:flex-col items-center lg:items-start gap-4 lg:gap-3 text-left flex-1 focus-visible:outline-2 focus-visible:outline-[#0D5C54] rounded"
+                    >
+                      <span
+                        className={`relative z-10 w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center transition-colors -ml-[26px] lg:ml-0 shrink-0 ${
+                          selected
+                            ? 'bg-[#0D5C54] border-[#0D5C54]'
+                            : 'bg-[#F5F7F6] border-[#8FA19B] group-hover:border-[#0D5C54]'
+                        }`}
+                      >
+                        {selected && <span className="w-2 h-2 rounded-full bg-white" />}
+                      </span>
+                      <span
+                        className={`text-[15px] transition-colors ${
+                          selected
+                            ? 'text-[#111816] font-semibold'
+                            : 'text-[#43524E] group-hover:text-[#111816]'
+                        }`}
+                      >
+                        {stop.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 lg:border-l border-[#D3DDD9] lg:pl-10 space-y-4">
+            <h3 className="font-display font-semibold text-[22px] text-[#111816]">
+              {activeStop.label}
+            </h3>
+            <p className="text-[15.5px] text-[#43524E] leading-relaxed">
+              {activeStop.summary}
+            </p>
+            <p className="pt-3 border-t border-[#E0E8E5] text-[13.5px] text-[#0D5C54] font-medium">
+              {activeStop.visibility}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 4: Try It — Interactive Role Preview */}
+      <section className="bg-white border-y border-[#D3DDD9]">
+        <div className="max-w-[1320px] mx-auto px-5 lg:px-10 py-16 lg:py-24">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="max-w-xl">
+              <h2 className="ts-title text-[clamp(1.9rem,3.5vw,2.9rem)] text-[#111816]">
+                Four workspaces sharing one live ledger.
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workspace roles">
+              {ROLE_VIEWS.map((role) => {
+                const active = role.persona === activeRole.persona;
+                return (
+                  <button
+                    key={role.persona}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveRole(role)}
+                    className={`px-4 py-2 rounded-full text-[13.5px] font-medium transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#111816] text-white'
+                        : 'bg-[#EBF1EE] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816]'
+                    }`}
+                  >
+                    {role.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pt-10 border-t border-[#E3EBE7]">
+            <div className="lg:col-span-6 space-y-5">
+              <h3 className="font-display font-semibold text-[clamp(1.5rem,2.5vw,2rem)] tracking-[-0.015em] text-[#111816] leading-tight">
+                {activeRole.heading}
+              </h3>
+              <p className="text-[16px] text-[#43524E] leading-relaxed max-w-[52ch]">
+                {activeRole.description}
+              </p>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => onSelectPersona(activeRole.persona)}
+                  className="ts-button"
+                >
+                  <span>{activeRole.action}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 divide-y divide-[#E3EBE7]">
+              {activeRole.sees.map((item) => (
+                <div key={item} className="py-4 flex items-start gap-3.5 text-[15px] text-[#111816]">
+                  <CheckCircle2 className="w-[18px] h-[18px] text-[#0D5C54] mt-0.5 shrink-0" />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 5: Evidence — Privacy Boundary */}
+      <section className="max-w-[1320px] mx-auto px-5 lg:px-10 py-16 lg:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          <div className="lg:col-span-5">
+            <h2 className="ts-title text-[clamp(1.8rem,3vw,2.6rem)] text-[#111816]">
+              Anonymized until accepted.
+            </h2>
+            <p className="mt-4 text-[16px] text-[#43524E] leading-relaxed">
+              Unchosen specialists never see personal identifiers or prescription photos. Access unlocks strictly for the clinician who claims the case or is selected by the patient.
+            </p>
+          </div>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-10">
+            <div className="pt-5 border-t-2 border-[#C5D2CD] space-y-3">
+              <h3 className="font-display font-semibold text-[17px] text-[#111816]">
+                During broadcast
+              </h3>
+              <ul className="space-y-2.5 text-[14.5px] text-[#43524E]">
+                <li>Age, sex, city, and specialty</li>
+                <li>Clinical urgency level</li>
+                <li>Anonymized triage summary</li>
+                <li>Whether a prescription is attached</li>
+              </ul>
+            </div>
+            <div className="pt-5 border-t-2 border-[#0D5C54] space-y-3">
+              <h3 className="font-display font-semibold text-[17px] text-[#111816]">
+                After confirmation
+              </h3>
+              <ul className="space-y-2.5 text-[14.5px] text-[#111816]">
+                <li>Full patient name, phone, and ABHA ID</li>
+                <li>Complete clinical notes and short message</li>
+                <li>15-minute signed prescription URL</li>
+                <li>Direct referring clinician contact</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 6: Exception — Patient-Choice Fallback */}
+      <section className="bg-[#EAEDFB] border-y border-[#CFD6F0]">
+        <div className="max-w-[1320px] mx-auto px-5 lg:px-10 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-8 space-y-3">
+            <h2 className="ts-title text-[clamp(1.7rem,3vw,2.5rem)] text-[#232D72]">
+              If no doctor confirms in time, the patient chooses directly.
+            </h2>
+            <p className="text-[16px] text-[#353F7A] leading-relaxed max-w-[60ch]">
+              When a broadcast window expires with zero acceptances, the referral automatically opens patient-choice fallback so families can pick any verified specialist with transparent fees.
+            </p>
+          </div>
+          <div className="lg:col-span-4 lg:text-right">
+            <button
+              type="button"
+              onClick={() => onSelectPersona('patient_aarav')}
+              className="ts-button !bg-[#34429E]"
+            >
+              <span>Inspect patient portal</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 7: Consequence — Emergency Bypass */}
+      <section className="bg-[#FCEBEC] border-b border-[#EFCFD2]">
+        <div className="max-w-[1320px] mx-auto px-5 lg:px-10 py-12 lg:py-14 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start gap-3.5 max-w-3xl">
+            <AlertTriangle className="w-5 h-5 text-[#A62626] mt-0.5 shrink-0" />
+            <div>
+              <h2 className="font-display font-semibold text-[18px] text-[#7E1B1B]">
+                Medical emergencies bypass the broadcast queue.
+              </h2>
+              <p className="mt-1 text-[14.5px] text-[#8F2828] leading-relaxed">
+                Emergency referrals skip wave timers and log a direct hospital handover immediately. Never wait for platform registration in a life-threatening situation.
+              </p>
+            </div>
+          </div>
+          {stats?.emergencyHubs?.[0] && (
+            <div className="shrink-0 font-mono tabular-nums text-[14px] font-medium text-[#7E1B1B]">
+              {stats.emergencyHubs[0].name}: {stats.emergencyHubs[0].emergencyPhone}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Section 8: Continue */}
+      <section className="max-w-[1320px] mx-auto px-5 lg:px-10 py-16 lg:py-24">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-14 border-b border-[#D3DDD9]">
+          <div className="max-w-2xl space-y-4">
+            <h2 className="ts-title text-[clamp(2rem,4vw,3.4rem)] text-[#111816]">
+              Walk through a live referral right now.
+            </h2>
+            <p className="text-[16px] text-[#43524E]">
+              Every role runs against the live referral engine with zero commission or paid ranking.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onSelectPersona('dr_sharma')}
+              className="ts-button"
+            >
+              <span>Enter workspace</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/auth/login')}
+              className="ts-button-ghost"
+            >
+              Open workspace
+            </button>
+          </div>
+        </div>
+
+        <footer className="pt-8 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#667570]">
+          <span>NHFR — National Healthcare Referral System</span>
+          <div className="flex items-center gap-6">
+            <button type="button" onClick={() => onNavigate('/directory')} className="hover:text-[#111816]">
+              Verified directory
+            </button>
+            <button type="button" onClick={() => onSelectPersona('nhfr_admin')} className="hover:text-[#111816]">
+              Governance audit
+            </button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  );
+}
+
+export function PublicDirectoryPage({
+  onSelectDoctorForDemo,
+}: {
+  onSelectDoctorForDemo?: (doc: DirectoryDoctor) => void;
+}) {
+  const [doctors, setDoctors] = useState<DirectoryDoctor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [specialty, setSpecialty] = useState('ALL');
+  const [city, setCity] = useState('ALL');
+
+  useEffect(() => {
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (specialty !== 'ALL') params.set('specialty', specialty);
+    if (city !== 'ALL') params.set('city', city);
+    if (search.trim()) params.set('search', search.trim());
+
+    apiRequest<{ doctors: DirectoryDoctor[] }>(`/api/v1/public/directory?${params.toString()}`)
+      .then((res) => setDoctors(res.doctors))
+      .catch(() => setDoctors([]))
+      .finally(() => setLoading(false));
+  }, [specialty, city, search]);
+
+  const specialties = ['ALL', 'Cardiology', 'Orthopedics', 'Neurology', 'Oncology', 'Pediatrics', 'Gastroenterology'];
+  const cities = ['ALL', 'Bengaluru', 'Mumbai', 'New Delhi', 'Hyderabad'];
+
+  return (
+    <div className="max-w-[1280px] mx-auto px-5 lg:px-10 py-10 space-y-8">
+      <div className="max-w-2xl">
+        <h1 className="ts-title text-[clamp(1.9rem,3.5vw,2.75rem)] text-[#111816]">
+          Verified specialist directory
+        </h1>
+        <p className="text-[15.5px] text-[#43524E] mt-2.5 leading-relaxed">
+          NMC-verified clinicians accepting closed-loop referrals across India. Zero commissions or paid ranking.
+        </p>
+      </div>
+
+      {/* Clean Open Filter Strip */}
+      <div className="py-4 border-y border-[#D3DDD9] grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <div className="md:col-span-6 relative">
+          <Search className="w-4 h-4 text-[#667570] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search doctor name, hospital, or sub-specialty..."
+            className="nhfr-field h-10 pl-10 pr-3"
+          />
+        </div>
+        <div className="md:col-span-3">
+          <select
+            value={specialty}
+            onChange={(e) => setSpecialty(e.target.value)}
+            className="nhfr-field h-10 px-3"
+          >
+            {specialties.map((s) => (
+              <option key={s} value={s}>
+                {s === 'ALL' ? 'All specialties' : s}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="md:col-span-3">
+          <select
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            className="nhfr-field h-10 px-3"
+          >
+            {cities.map((c) => (
+              <option key={c} value={c}>
+                {c === 'ALL' ? 'All cities' : c}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Open Ledger Results */}
+      {loading ? (
+        <div className="divide-y divide-[#DCE5E1]">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-24 animate-pulse bg-[#EDF2EF]/60 my-2 rounded-xl" />
+          ))}
+        </div>
+      ) : doctors.length === 0 ? (
+        <div className="py-16 text-center text-[15px] text-[#667570]">
+          No verified specialists match the selected filters.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
+          {doctors.map((doc) => (
+            <article
+              key={doc.id}
+              className="pt-5 border-t border-[#CFDAD5] flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display font-semibold text-[18px] text-[#111816] leading-snug">
+                      {doc.fullName}
+                    </h2>
+                    <p className="text-[13.5px] text-[#0D5C54] font-medium mt-0.5">
+                      {doc.specialty} · {doc.subSpecialty}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#E6F4ED] text-[#0E6B47] shrink-0">
+                    <ShieldCheck className="w-3 h-3" />
+                    Verified
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-1.5 text-[13.5px] text-[#43524E]">
+                  <p className="flex items-center gap-2">
+                    <Building2 className="w-3.5 h-3.5 text-[#667570] shrink-0" />
+                    <span className="truncate">{doc.facilityName}</span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <MapPin className="w-3.5 h-3.5 text-[#667570] shrink-0" />
+                    <span>
+                      {doc.city}, {doc.state}
+                    </span>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <Phone className="w-3.5 h-3.5 text-[#667570] shrink-0" />
+                    <span className="font-mono tabular-nums">{doc.emergencyPhone}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-[12.5px] text-[#667570] pt-3 border-t border-[#E3EBE7]">
+                  <span className="font-mono tabular-nums">{doc.registrationNumber}</span>
+                  <span className="font-mono tabular-nums font-medium text-[#111816]">
+                    ₹{doc.consultationFeeInr} · ★ {doc.ratingAvg}
+                  </span>
+                </div>
+
+                {onSelectDoctorForDemo && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectDoctorForDemo(doc)}
+                    className="ts-button w-full !min-block-size-[2.5rem] !text-[13px]"
+                  >
+                    <span>Choose this doctor</span>
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AuthPage({
+  onSelectPersona,
+  onGoogleAuthenticated,
+}: {
+  onSelectPersona: (persona: DemoPersonaKey) => void;
+  onGoogleAuthenticated: () => void;
+}) {
+  const [tab, setTab] = useState<'login' | 'register'>('login');
+  const [selectedRole, setSelectedRole] = useState('REFERRING_DOCTOR');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const handleGoogleSignIn = async () => {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+      onGoogleAuthenticated();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-[1120px] mx-auto px-5 lg:px-10 py-14 lg:py-20">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+        <div className="lg:col-span-6 space-y-6">
+          <div>
+            <h1 className="ts-title text-[clamp(2rem,3.6vw,2.9rem)] text-[#111816]">
+              Enter NHFR workspace
+            </h1>
+            <p className="mt-3 text-[15.5px] text-[#43524E] leading-relaxed">
+              Pick a live demo role on the right to test broadcasts, atomic claims, and fallback selection.
+            </p>
+          </div>
+
+          <div className="inline-flex items-center gap-1 p-1 bg-[#EBF1EE] rounded-full">
+            <button
+              type="button"
+              onClick={() => setTab('login')}
+              className={`px-4 py-1.5 text-[13px] font-medium rounded-full transition-colors ${
+                tab === 'login' ? 'bg-white text-[#111816]' : 'text-[#43524E]'
+              }`}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('register')}
+              className={`px-4 py-1.5 text-[13px] font-medium rounded-full transition-colors ${
+                tab === 'register' ? 'bg-white text-[#111816]' : 'text-[#43524E]'
+              }`}
+            >
+              Onboard role
+            </button>
+          </div>
+
+          {tab === 'register' && (
+            <div className="space-y-1.5">
+              <label className="block text-[13px] font-medium text-[#111816]">
+                Select NHFR account role
+              </label>
+              <select
+                value={selectedRole}
+                onChange={(e) => setSelectedRole(e.target.value)}
+                className="nhfr-field h-11 px-3.5"
+              >
+                <option value="REFERRING_DOCTOR">Referring doctor (primary/triage clinician)</option>
+                <option value="RECEIVING_DOCTOR">Receiving specialist / hospital</option>
+                <option value="PATIENT">Patient / authorized representative</option>
+                <option value="PLATFORM_ADMIN">NHFR verification reviewer / admin</option>
+              </select>
+            </div>
+          )}
+
+          {authError && (
+            <div className="p-3.5 rounded-xl bg-[#FCEBEC] text-[#A62626] text-[13px] font-medium">
+              {authError}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            hidden={!auth}
+            disabled={!auth || authLoading}
+            className="ts-button w-full sm:w-auto !px-7"
+          >
+            <span>{authLoading ? 'Connecting to Google...' : auth ? 'Continue with Google' : 'Choose a demo role'}</span>
+          </button>
+        </div>
+
+        <div className="lg:col-span-6 lg:border-l border-[#D3DDD9] lg:pl-12">
+          <h2 className="font-display font-semibold text-[16px] text-[#111816] mb-4 flex items-center gap-2">
+            <UserCheck className="w-4 h-4 text-[#0D5C54]" />
+            One-click demo mode
+          </h2>
+          <div className="divide-y divide-[#D3DDD9]">
+            {PERSONA_OPTIONS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => onSelectPersona(p.key)}
+                className="w-full py-4 flex items-center justify-between gap-4 text-left group hover:bg-[#EDF2EF]/70 px-3 -mx-3 rounded-xl transition-colors"
+              >
+                <div>
+                  <p className="text-[15px] font-semibold text-[#111816] group-hover:text-[#0D5C54] transition-colors">
+                    {p.label}
+                  </p>
+                  <p className="text-[13px] text-[#667570] mt-0.5">{p.sub}</p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#667570] group-hover:text-[#0D5C54] shrink-0 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

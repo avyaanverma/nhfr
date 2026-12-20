@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+.local-db/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+.export/
+.aistudio/
+.taste-skill/
+.qodo/
+.vercel/
+uploads/
+firebase-applet-config.json

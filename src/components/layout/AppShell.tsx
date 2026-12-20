@@ -1,0 +1,354 @@
+import { useState, type ReactNode } from 'react';
+import {
+  Activity,
+  BarChart3,
+  Bell,
+  Building2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Compass,
+  HeartPulse,
+  Inbox,
+  LogOut,
+  Menu,
+  PlusCircle,
+  Settings,
+  ShieldCheck,
+  UserCheck,
+  X,
+} from 'lucide-react';
+import type { ActiveActor, DemoPersonaKey, NotificationItem } from '../../types/nhfr.ts';
+
+export interface NavItem {
+  id: string;
+  label: string;
+  path: string;
+  icon: typeof Activity;
+}
+
+export const PERSONA_OPTIONS: { key: DemoPersonaKey; label: string; sub: string; defaultPath: string }[] = [
+  { key: 'dr_sharma', label: 'Dr. Sharma (Referring)', sub: 'General Medicine · Bengaluru', defaultPath: '/doctor/dashboard' },
+  { key: 'dr_patel', label: 'Dr. Patel (Receiving #1)', sub: 'Cardiology · Manipal', defaultPath: '/provider/pool' },
+  { key: 'dr_nair', label: 'Dr. Nair (Receiving #2)', sub: 'Cardiology · Narayana', defaultPath: '/provider/pool' },
+  { key: 'patient_aarav', label: 'Patient (Aarav)', sub: 'Patient Portal · Bengaluru', defaultPath: '/patient/dashboard' },
+  { key: 'nhfr_admin', label: 'NHFR Admin', sub: 'Governance & Audit', defaultPath: '/admin/verification' },
+];
+
+export function getNavForRole(role: string): NavItem[] {
+  if (role === 'REFERRING_DOCTOR') {
+    return [
+      { id: 'doc-dash', label: 'Overview', path: '/doctor/dashboard', icon: Activity },
+      { id: 'doc-new', label: 'New referral', path: '/doctor/referrals/new', icon: PlusCircle },
+      { id: 'pub-dir', label: 'Directory', path: '/directory', icon: Building2 },
+    ];
+  }
+  if (role === 'RECEIVING_DOCTOR') {
+    return [
+      { id: 'prov-pool', label: 'Incoming pool', path: '/provider/pool', icon: Inbox },
+      { id: 'prov-assigned', label: 'Assigned cases', path: '/provider/assigned', icon: ClipboardList },
+      { id: 'pub-dir', label: 'Directory', path: '/directory', icon: Building2 },
+    ];
+  }
+  if (role === 'PATIENT') {
+    return [
+      { id: 'pat-dash', label: 'My referrals', path: '/patient/dashboard', icon: HeartPulse },
+      { id: 'pub-dir', label: 'Find specialists', path: '/directory', icon: Compass },
+    ];
+  }
+  return [
+    { id: 'adm-ver', label: 'Verification', path: '/admin/verification', icon: ShieldCheck },
+    { id: 'adm-rules', label: 'Broadcast rules', path: '/admin/rules', icon: Settings },
+    { id: 'adm-ana', label: 'Analytics & audit', path: '/admin/analytics', icon: BarChart3 },
+    { id: 'pub-dir', label: 'Directory', path: '/directory', icon: Building2 },
+  ];
+}
+
+export function AppShell({
+  actor,
+  currentPath,
+  pageTitle,
+  notifications,
+  activePersona,
+  firebaseUserEmail,
+  onNavigate,
+  onSwitchPersona,
+  onMarkAllRead,
+  onSignOut,
+  children,
+}: {
+  actor: ActiveActor;
+  currentPath: string;
+  pageTitle: string;
+  notifications: NotificationItem[];
+  activePersona: DemoPersonaKey | null;
+  firebaseUserEmail: string | null;
+  onNavigate: (path: string) => void;
+  onSwitchPersona: (persona: DemoPersonaKey) => void;
+  onMarkAllRead: () => void;
+  onSignOut: () => void;
+  children: ReactNode;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  const navItems = getNavForRole(actor.role);
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  return (
+    <div className="min-h-screen flex bg-[#F5F7F6] text-[#111816]">
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-[#111816]/35 backdrop-blur-[1px] lg:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      {/* Architectural Left Rail */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-40 h-screen bg-[#EDF2EF] border-r border-[#D3DDD9] flex flex-col transition-all duration-200 ${
+          collapsed ? 'w-[74px]' : 'w-[248px]'
+        } ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+      >
+        <div className="h-[68px] px-5 flex items-center justify-between border-b border-[#D3DDD9]/80">
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className="text-left min-w-0 focus-visible:outline-2 focus-visible:outline-[#0D5C54] rounded"
+          >
+            {collapsed ? (
+              <span className="font-display font-bold text-lg tracking-tight text-[#0D5C54]">
+                N
+              </span>
+            ) : (
+              <div className="flex items-baseline gap-2">
+                <span className="font-display font-bold text-[1.2rem] tracking-[-0.025em] text-[#111816]">
+                  NHFR
+                </span>
+                <span className="text-[11px] text-[#667570] truncate">
+                  Referral route
+                </span>
+              </div>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            className="hidden lg:inline-flex p-1.5 rounded-full text-[#43524E] hover:text-[#111816] hover:bg-[#DCE6E1] transition-colors"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="lg:hidden p-1.5 rounded-full text-[#43524E] hover:bg-[#DCE6E1]"
+            aria-label="Close navigation"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto" aria-label="Workspace navigation">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = currentPath === item.path || currentPath.startsWith(item.path + '/');
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onNavigate(item.path);
+                  setMobileOpen(false);
+                }}
+                title={collapsed ? item.label : undefined}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-[14px] transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[#0D5C54] text-white font-medium'
+                    : 'text-[#43524E] hover:bg-[#DCE6E1]/75 hover:text-[#111816]'
+                }`}
+              >
+                <Icon className="w-[17px] h-[17px] shrink-0" />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="px-4 py-4 border-t border-[#D3DDD9]/80 space-y-3">
+          {!collapsed && (
+            <div className="px-1">
+              <p className="text-[13px] font-semibold text-[#111816] truncate">{actor.fullName}</p>
+              <p className="text-[12px] text-[#667570] truncate capitalize">
+                {actor.role.replace(/_/g, ' ').toLowerCase()}
+              </p>
+              {firebaseUserEmail && (
+                <p className="text-[11px] text-[#0D5C54] truncate mt-1">
+                  {firebaseUserEmail}
+                </p>
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-[13px] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816] transition-colors whitespace-nowrap"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            {!collapsed && <span>Exit workspace</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-20 h-[68px] bg-[#F5F7F6]/92 backdrop-blur-sm border-b border-[#D3DDD9] px-4 lg:px-10 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden p-2 rounded-full text-[#43524E] hover:bg-[#DCE6E1]"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <h1 className="font-display font-semibold text-[16px] lg:text-[18px] tracking-[-0.015em] text-[#111816] truncate">
+              {pageTitle}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2">
+              <label htmlFor="demo-role-switcher" className="hidden xl:inline text-[12px] text-[#667570] whitespace-nowrap">
+                Demo role
+              </label>
+              <select
+                id="demo-role-switcher"
+                value={activePersona ?? ''}
+                onChange={(e) => {
+                  const next = e.target.value as DemoPersonaKey;
+                  if (next) onSwitchPersona(next);
+                }}
+                className="h-9 px-3.5 rounded-full border border-[#CFDAD5] bg-white text-[12.5px] font-medium text-[#111816] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/25 focus:border-[#0D5C54] max-w-[205px]"
+              >
+                {PERSONA_OPTIONS.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setNotifOpen(true)}
+              className="relative h-9 w-9 inline-flex items-center justify-center rounded-full border border-[#CFDAD5] bg-white text-[#43524E] hover:text-[#111816] hover:bg-[#EBF1EE] transition-colors"
+              aria-label="Open notifications"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#0D5C54] text-white text-[10px] font-mono tabular-nums font-semibold flex items-center justify-center">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 px-4 py-8 lg:px-10 lg:py-10 max-w-[1280px] w-full mx-auto">
+          {children}
+        </main>
+      </div>
+
+      {/* Notification Slide-Over Drawer */}
+      {notifOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-[#111816]/30 backdrop-blur-[1px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setNotifOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md bg-white h-full border-l border-[#D3DDD9] flex flex-col">
+            <div className="px-6 py-5 border-b border-[#D3DDD9] flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Bell className="w-4 h-4 text-[#0D5C54]" />
+                <h2 className="font-display font-semibold text-base text-[#111816]">
+                  Notifications
+                </h2>
+              </div>
+              <div className="flex items-center gap-3">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={onMarkAllRead}
+                    className="text-xs font-medium text-[#0D5C54] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Mark all read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(false)}
+                  className="p-1.5 rounded-full text-[#43524E] hover:bg-[#EBF1EE]"
+                  aria-label="Close notifications"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto divide-y divide-[#E4ECE8]">
+              {notifications.length === 0 ? (
+                <div className="p-10 text-center text-sm text-[#667570]">
+                  No notifications for this workspace yet.
+                </div>
+              ) : (
+                notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className={`px-6 py-4 transition-colors ${
+                      n.isRead ? 'bg-white' : 'bg-[#E5F0EE]/55'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-[14px] font-medium text-[#111816]">{n.title}</p>
+                      <span className="text-[11px] font-mono tabular-nums text-[#667570] shrink-0">
+                        {new Date(n.createdAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                    <p className="text-[13px] text-[#43524E] mt-1 leading-relaxed">{n.body}</p>
+                    {n.referralId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifOpen(false);
+                          if (actor.role === 'REFERRING_DOCTOR') {
+                            onNavigate(`/doctor/referrals/${n.referralId}`);
+                          } else if (actor.role === 'PATIENT') {
+                            onNavigate(`/patient/referrals/${n.referralId}`);
+                          } else if (actor.role === 'RECEIVING_DOCTOR') {
+                            onNavigate('/provider/pool');
+                          }
+                        }}
+                        className="mt-2.5 text-xs font-medium text-[#0D5C54] hover:underline inline-flex items-center gap-1"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        Open referral
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

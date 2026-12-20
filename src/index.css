@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Familjen Grotesk", system-ui, -apple-system, sans-serif;
+  --font-sans: "Familjen Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #F5F7F6;
+  --color-surface: #FFFFFF;
+  --color-wash: #EBF1EE;
+  --color-wash-strong: #DCE6E1;
+  --color-rule: #D3DDD9;
+  --color-ink: #111816;
+  --color-ink-secondary: #43524E;
+  --color-ink-muted: #667570;
+  --color-pine: #0D5C54;
+  --color-pine-dark: #09443E;
+  --color-pine-soft: #E5F0EE;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01" on;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, a, select, input, textarea {
+    font-family: inherit;
+  }
+
+  ::selection {
+    background-color: #CCE3DE;
+    color: #0B1916;
+  }
+}
+
+/* Taste Skill 2.6 heading treatment */
+.ts-title {
+  font-family: "Familjen Grotesk", system-ui, sans-serif;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/* Taste Skill 2.6 primary tactile pill button */
+.ts-button {
+  --ts-fill: #0D5C54;
+  --ts-label: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-block-size: 2.95rem;
+  padding: 0.72rem 1.4rem;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  color: var(--ts-label);
+  background: var(--ts-fill);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 560;
+  line-height: 1.25;
+  letter-spacing: normal;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 180ms ease-out, transform 120ms ease-out, opacity 150ms ease-out;
+}
+
+.ts-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--ts-fill);
+  transition: box-shadow 180ms ease-out;
+}
+
+.ts-button:hover:not(:disabled) {
+  background-color: #09443E;
+}
+
+.ts-button:hover:not(:disabled)::before {
+  box-shadow: inset 0 0 0 2px #09443E, inset 0 0 0 3px rgba(255, 255, 255, 0.25);
+}
+
+.ts-button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ts-button:focus-visible {
+  outline: 2px solid #111816;
+  outline-offset: 3px;
+}
+
+.ts-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ts-button-dark {
+  --ts-fill: #111816;
+  --ts-label: #FFFFFF;
+}
+
+.ts-button-dark:hover:not(:disabled) {
+  background-color: #0D5C54;
+}
+
+.ts-button-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.625rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-rule);
+  background-color: transparent;
+  color: var(--color-ink);
+  font-size: 0.9rem;
+  font-weight: 540;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+}
+
+.ts-button-ghost:hover:not(:disabled) {
+  background-color: var(--color-wash);
+  border-color: #AEBDB8;
+}
+
+.ts-button-ghost:focus-visible {
+  outline: 2px solid #111816;
+  outline-offset: 2px;
+}
+
+/* Editorial input surface */
+.nhfr-field {
+  width: 100%;
+  border: 1px solid #CFDAD5;
+  border-radius: 0.625rem;
+  background-color: #FFFFFF;
+  color: #111816;
+  font-size: 0.9rem;
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.nhfr-field:focus {
+  outline: none;
+  border-color: #0D5C54;
+  box-shadow: 0 0 0 3px rgba(13, 92, 84, 0.12);
+}
+
+/* Terrain route SVG draw */
+@keyframes routeDraw {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.terrain-route-line {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 0;
+  animation: routeDraw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
