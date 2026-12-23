@@ -33,7 +33,7 @@ export const PERSONA_OPTIONS: { key: DemoPersonaKey; label: string; sub: string;
   { key: 'dr_patel', label: 'Dr. Patel (Receiving #1)', sub: 'Cardiology · Manipal', defaultPath: '/provider/pool' },
   { key: 'dr_nair', label: 'Dr. Nair (Receiving #2)', sub: 'Cardiology · Narayana', defaultPath: '/provider/pool' },
   { key: 'patient_aarav', label: 'Patient (Aarav)', sub: 'Patient Portal · Bengaluru', defaultPath: '/patient/dashboard' },
-  { key: 'nhfr_admin', label: 'NHFR Admin', sub: 'Governance & Audit', defaultPath: '/admin/verification' },
+  { key: 'nhfr_admin', label: 'NHRF Admin', sub: 'Governance & Audit', defaultPath: '/admin/verification' },
 ];
 
 export function getNavForRole(role: string): NavItem[] {
@@ -123,13 +123,18 @@ export function AppShell({
                 N
               </span>
             ) : (
-              <div className="flex items-baseline gap-2">
-                <span className="font-display font-bold text-[1.2rem] tracking-[-0.025em] text-[#111816]">
-                  NHFR
-                </span>
-                <span className="text-[11px] text-[#667570] truncate">
-                  Referral route
-                </span>
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-display font-bold text-[1.2rem] tracking-[-0.025em] text-[#111816]">
+                    NHRF
+                  </span>
+                  <span className="text-[11px] text-[#667570] truncate">
+                    by PixiClinic
+                  </span>
+                </div>
+                <p className="text-[10.5px] text-[#667570] truncate">
+                  National Health Referral System
+                </p>
               </div>
             )}
           </button>

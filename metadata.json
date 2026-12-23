@@ -1,0 +1,6 @@
+{
+  "name": "NHRF – National Health Referral System",
+  "description": "For the doctors, by the doctors, and with the doctors. Powered by PixiClinic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
