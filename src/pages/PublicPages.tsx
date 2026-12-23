@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   Building2,
   CheckCircle2,
+  ChevronDown,
   MapPin,
   Phone,
   Search,
   ShieldCheck,
+  Stethoscope,
+  User,
   UserCheck,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
@@ -105,7 +108,7 @@ const ROLE_VIEWS: {
   },
   {
     persona: 'nhfr_admin',
-    label: 'NHFR governance',
+    label: 'NHRF governance',
     heading: 'Verify credentials, tune rules, audit everything.',
     description:
       'Onboard and verify clinicians before they enter broadcast pools. Adjust default wave sizes and fallback deadlines without touching referral records.',
@@ -121,21 +124,78 @@ const ROLE_VIEWS: {
 export function PublicHeader({
   currentPath,
   onNavigate,
-  onEnterWorkspace,
+  onSelectPersona,
 }: {
   currentPath: string;
   onNavigate: (path: string) => void;
-  onEnterWorkspace: () => void;
+  onSelectPersona: (persona: DemoPersonaKey) => void;
 }) {
+  const [signInOpen, setSignInOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!signInOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setSignInOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSignInOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [signInOpen]);
+
+  const roleChoices: {
+    persona: DemoPersonaKey;
+    title: string;
+    description: string;
+    icon: typeof User;
+  }[] = [
+    {
+      persona: 'patient_aarav',
+      title: 'Sign in as Patient',
+      description: 'Track referrals & book appointment',
+      icon: User,
+    },
+    {
+      persona: 'dr_sharma',
+      title: 'Sign in as Doctor',
+      description: 'Refer patients or manage broadcasts',
+      icon: Stethoscope,
+    },
+    {
+      persona: 'nhfr_admin',
+      title: 'Sign in as Administrator',
+      description: 'Verification, rules & network audit',
+      icon: ShieldCheck,
+    },
+  ];
+
   return (
-    <header className="sticky top-0 z-30 bg-[#F5F7F6]/92 backdrop-blur-sm border-b border-[#D3DDD9]">
-      <div className="max-w-[1320px] mx-auto px-5 lg:px-10 h-[72px] flex items-center justify-between gap-6">
+    <header className="sticky top-0 z-30 bg-[#F5F7F6]/94 backdrop-blur-sm border-b border-[#D3DDD9]">
+      <div className="max-w-[1240px] mx-auto px-5 lg:px-8 h-[76px] flex items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => onNavigate('/')}
-          className="font-display font-bold text-[1.3rem] tracking-[-0.025em] text-[#111816] whitespace-nowrap shrink-0"
+          className="text-left min-w-0 shrink-0 focus-visible:outline-2 focus-visible:outline-[#0D5C54] rounded"
         >
-          NHFR
+          <div className="flex items-baseline gap-2">
+            <span className="font-display font-bold text-[1.28rem] tracking-[-0.025em] text-[#111816] whitespace-nowrap">
+              NHRF
+            </span>
+            <span className="hidden sm:inline text-[13px] font-medium text-[#43524E] whitespace-nowrap">
+              – National Health Referral System
+            </span>
+          </div>
+          <p className="text-[11px] font-medium text-[#0D5C54] leading-tight whitespace-nowrap">
+            Powered by PixiClinic
+          </p>
         </button>
 
         <nav className="hidden md:flex items-center gap-8 text-[15px] font-[460] text-[#43524E]">
@@ -157,24 +217,83 @@ export function PublicHeader({
           >
             Directory
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('/auth/login')}
-            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#111816] ${
-              currentPath === '/auth/login' ? 'text-[#0D5C54] font-semibold' : ''
-            }`}
-          >
-            Sign in
-          </button>
         </nav>
 
-        <button
-          type="button"
-          onClick={onEnterWorkspace}
-          className="ts-button !min-block-size-[2.5rem] !py-2 !px-5 !text-[14px]"
-        >
-          <span>Enter workspace</span>
-        </button>
+        <div className="relative shrink-0" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setSignInOpen((open) => !open)}
+            aria-haspopup="menu"
+            aria-expanded={signInOpen}
+            className="ts-button !min-block-size-[2.55rem] !py-2 !px-5 !text-[14px] gap-2"
+          >
+            <span>Sign In</span>
+            <ChevronDown
+              className={`w-4 h-4 transition-transform duration-150 ${
+                signInOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {signInOpen && (
+            <div
+              role="menu"
+              aria-label="Choose sign in role"
+              className="absolute right-0 mt-2.5 w-[290px] bg-white border border-[#CFDAD5] rounded-2xl shadow-xl shadow-[#111816]/10 overflow-hidden z-50"
+            >
+              <div className="px-4 py-3 border-b border-[#E6ECE9] bg-[#F8FAF9]">
+                <p className="text-[12px] font-semibold text-[#111816]">
+                  Choose your role to continue
+                </p>
+                <p className="text-[11px] text-[#667570] mt-0.5">
+                  NHRF – National Health Referral System
+                </p>
+              </div>
+              <div className="p-1.5 space-y-0.5">
+                {roleChoices.map((choice) => {
+                  const Icon = choice.icon;
+                  return (
+                    <button
+                      key={choice.persona}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setSignInOpen(false);
+                        onSelectPersona(choice.persona);
+                      }}
+                      className="w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-[#EBF1EE] transition-colors group"
+                    >
+                      <span className="mt-0.5 w-8 h-8 rounded-full bg-[#E5F0EE] text-[#0D5C54] flex items-center justify-center shrink-0 group-hover:bg-[#0D5C54] group-hover:text-white transition-colors">
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[13.5px] font-semibold text-[#111816] leading-snug">
+                          {choice.title}
+                        </span>
+                        <span className="block text-[12px] text-[#667570] mt-0.5">
+                          {choice.description}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="px-4 py-2.5 border-t border-[#E6ECE9] bg-[#F8FAF9] flex items-center justify-between text-[12px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSignInOpen(false);
+                    onNavigate('/auth/login');
+                  }}
+                  className="text-[#0D5C54] font-medium hover:underline"
+                >
+                  {auth ? 'Google sign-in & all demo roles' : 'All demo roles'}
+                </button>
+                <ArrowRight className="w-3.5 h-3.5 text-[#0D5C54]" />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
@@ -198,366 +317,409 @@ export function LandingPage({
 
   return (
     <div className="bg-[#F5F7F6] text-[#111816]">
-      {/* Section 1: Terrain Diagonal Opening */}
-      <section className="max-w-[1320px] mx-auto px-5 lg:px-10 pt-10 pb-14 lg:pt-14 lg:pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
-          <div className="lg:col-span-8">
-            <h1 className="ts-title text-[clamp(2.5rem,6vw,5.1rem)] text-[#111816]">
-              Closed-loop referrals across India, matched in one broadcast.
-            </h1>
-          </div>
+      {/* AdSense-Ready Centered Shell with Reserved Desktop Side Margins */}
+      <div className="w-full flex justify-center">
+        {/* Left Reserved AdSense Rail (desktop xl+) */}
+        <aside
+          aria-label="Reserved left margin"
+          data-ad-slot="left-rail"
+          className="hidden xl:block xl:w-[160px] 2xl:w-[200px] shrink-0"
+        >
+          <div className="sticky top-[92px] h-[600px] w-[160px] mx-auto" />
+        </aside>
 
-          <div className="lg:col-span-4 lg:pb-2 space-y-5">
-            <p className="text-[16px] lg:text-[17px] text-[#43524E] leading-[1.55] max-w-[36ch]">
-              Send an anonymized triage summary to verified specialists. The first to accept unlocks the prescription under explicit patient consent.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => onSelectPersona('dr_sharma')}
-                className="ts-button"
-              >
-                <span>Launch doctor demo</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/directory')}
-                className="ts-button-ghost"
-              >
-                Browse directory
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Full-width hero photography frame with calm diagonal route stroke */}
-        <div className="mt-10 lg:mt-12 relative rounded-2xl overflow-hidden bg-[#172724] aspect-[16/9] lg:aspect-[21/9]">
-          {!imgError ? (
-            <img
-              src="/src/assets/images/hero_clinical_hub_1797575047514.jpg"
-              alt="Clinical referral coordination center"
-              referrerPolicy="no-referrer"
-              onError={() => setImgError(true)}
-              className="w-full h-full object-cover object-center"
-            />
-          ) : (
-            <div className="w-full h-full bg-gradient-to-br from-[#0D5C54] to-[#111816]" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#111816]/55 via-[#111816]/10 to-transparent pointer-events-none" />
-          <svg
-            viewBox="0 0 1200 420"
-            preserveAspectRatio="none"
-            className="hidden sm:block absolute inset-0 w-full h-full pointer-events-none"
-            aria-hidden="true"
-          >
-            <path
-              d="M -20 355 C 240 315, 340 245, 560 220 C 790 194, 920 115, 1220 65"
-              fill="none"
-              stroke="rgba(255,255,255,0.68)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              className="terrain-route-line"
-            />
-            <circle cx="560" cy="220" r="6" fill="#FFFFFF" />
-            <circle cx="940" cy="122" r="5" fill="rgba(255,255,255,0.9)" />
-          </svg>
-          <p className="absolute bottom-5 left-6 right-6 text-[13px] text-white/90 flex flex-wrap items-center justify-between gap-2">
-            <span>Referring clinic to confirmed specialist, tracked end to end.</span>
-            {stats?.emergencyHubs?.[0] && (
-              <span className="font-mono tabular-nums text-white">
-                24x7 hub: {stats.emergencyHubs[0].name} ({stats.emergencyHubs[0].emergencyPhone})
-              </span>
-            )}
-          </p>
-        </div>
-      </section>
-
-      {/* Section 2: Scope / Live Network Strip (Open Hairline Grid, No Cards) */}
-      <section className="border-y border-[#D3DDD9] bg-[#EDF2EF]/60">
-        <div className="max-w-[1320px] mx-auto px-5 lg:px-10 py-10 lg:py-12">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 lg:divide-x divide-[#CFDAD5]">
-            <div className="lg:pr-6">
-              <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
-                {stats ? stats.verifiedDoctorsCount : '—'}
-              </p>
-              <p className="mt-2.5 text-[14px] text-[#43524E]">Verified specialists</p>
-            </div>
-            <div className="lg:px-8">
-              <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
-                {stats ? stats.verifiedFacilitiesCount : '—'}
-              </p>
-              <p className="mt-2.5 text-[14px] text-[#43524E]">Accredited facilities</p>
-            </div>
-            <div className="lg:px-8">
-              <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
-                {stats ? stats.totalReferralsCoordinated : '—'}
-              </p>
-              <p className="mt-2.5 text-[14px] text-[#43524E]">Referrals coordinated</p>
-            </div>
-            <div className="lg:pl-8">
-              <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#0D5C54] leading-none">
-                {stats ? stats.activeBroadcastsCount : '—'}
-              </p>
-              <p className="mt-2.5 text-[14px] text-[#43524E]">Active live broadcasts</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 3: The Real Route (Interactive 5-Stop SVG Path) */}
-      <section className="max-w-[1320px] mx-auto px-5 lg:px-10 py-16 lg:py-24">
-        <div className="max-w-2xl">
-          <h2 className="ts-title text-[clamp(1.9rem,3.5vw,2.9rem)] text-[#111816]">
-            Every referral follows one visible route.
-          </h2>
-          <p className="mt-4 text-[16px] text-[#43524E] leading-relaxed">
-            Select a stop along the path to see what changes and which details stay locked.
-          </p>
-        </div>
-
-        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          <div className="lg:col-span-7">
-            <div className="relative pl-6 lg:pl-0">
-              {/* Mobile vertical line / Desktop horizontal line */}
-              <div className="lg:hidden absolute left-[7px] top-3 bottom-3 w-[1.5px] bg-[#C5D2CD]" />
-              <div className="hidden lg:block absolute left-4 right-4 top-[11px] h-[1.5px] bg-[#C5D2CD]" />
-              <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5 lg:gap-3">
-                {ROUTE_STOPS.map((stop) => {
-                  const selected = stop.id === activeStop.id;
-                  return (
-                    <button
-                      key={stop.id}
-                      type="button"
-                      onClick={() => setActiveStop(stop)}
-                      className="group relative flex lg:flex-col items-center lg:items-start gap-4 lg:gap-3 text-left flex-1 focus-visible:outline-2 focus-visible:outline-[#0D5C54] rounded"
-                    >
-                      <span
-                        className={`relative z-10 w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center transition-colors -ml-[26px] lg:ml-0 shrink-0 ${
-                          selected
-                            ? 'bg-[#0D5C54] border-[#0D5C54]'
-                            : 'bg-[#F5F7F6] border-[#8FA19B] group-hover:border-[#0D5C54]'
-                        }`}
-                      >
-                        {selected && <span className="w-2 h-2 rounded-full bg-white" />}
-                      </span>
-                      <span
-                        className={`text-[15px] transition-colors ${
-                          selected
-                            ? 'text-[#111816] font-semibold'
-                            : 'text-[#43524E] group-hover:text-[#111816]'
-                        }`}
-                      >
-                        {stop.label}
-                      </span>
-                    </button>
-                  );
-                })}
+        {/* Centered Main Content Container */}
+        <div className="flex-1 min-w-0 max-w-[1240px] w-full bg-[#F5F7F6] xl:border-x xl:border-[#E2E9E5]">
+          {/* Section 1: Terrain Diagonal Opening */}
+          <section className="px-5 lg:px-10 pt-10 pb-14 lg:pt-14 lg:pb-20">
+            <div className="max-w-4xl mx-auto text-center space-y-5">
+              <div className="space-y-1.5">
+                <p className="font-display font-semibold text-[14px] lg:text-[15px] tracking-[0.04em] uppercase text-[#0D5C54]">
+                  NHRF – National Health Referral System
+                </p>
+                <p className="text-[16px] lg:text-[18px] italic font-medium text-[#111816]">
+                  &ldquo;For the doctors, by the doctors, and with the doctors.&rdquo;
+                </p>
+                <p className="text-[13px] font-medium text-[#667570]">
+                  Powered by PixiClinic
+                </p>
               </div>
-            </div>
-          </div>
 
-          <div className="lg:col-span-5 lg:border-l border-[#D3DDD9] lg:pl-10 space-y-4">
-            <h3 className="font-display font-semibold text-[22px] text-[#111816]">
-              {activeStop.label}
-            </h3>
-            <p className="text-[15.5px] text-[#43524E] leading-relaxed">
-              {activeStop.summary}
-            </p>
-            <p className="pt-3 border-t border-[#E0E8E5] text-[13.5px] text-[#0D5C54] font-medium">
-              {activeStop.visibility}
-            </p>
-          </div>
-        </div>
-      </section>
+              <h1 className="ts-title text-[clamp(2.35rem,5.4vw,4.5rem)] text-[#111816]">
+                Closed-loop referrals across India, matched in one broadcast.
+              </h1>
 
-      {/* Section 4: Try It — Interactive Role Preview */}
-      <section className="bg-white border-y border-[#D3DDD9]">
-        <div className="max-w-[1320px] mx-auto px-5 lg:px-10 py-16 lg:py-24">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-xl">
-              <h2 className="ts-title text-[clamp(1.9rem,3.5vw,2.9rem)] text-[#111816]">
-                Four workspaces sharing one live ledger.
-              </h2>
-            </div>
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workspace roles">
-              {ROLE_VIEWS.map((role) => {
-                const active = role.persona === activeRole.persona;
-                return (
-                  <button
-                    key={role.persona}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveRole(role)}
-                    className={`px-4 py-2 rounded-full text-[13.5px] font-medium transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[#111816] text-white'
-                        : 'bg-[#EBF1EE] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816]'
-                    }`}
-                  >
-                    {role.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pt-10 border-t border-[#E3EBE7]">
-            <div className="lg:col-span-6 space-y-5">
-              <h3 className="font-display font-semibold text-[clamp(1.5rem,2.5vw,2rem)] tracking-[-0.015em] text-[#111816] leading-tight">
-                {activeRole.heading}
-              </h3>
-              <p className="text-[16px] text-[#43524E] leading-relaxed max-w-[52ch]">
-                {activeRole.description}
+              <p className="text-[16px] lg:text-[17px] text-[#43524E] leading-[1.6] max-w-[56ch] mx-auto">
+                Send an anonymized triage summary to verified specialists. The first to accept unlocks the prescription under explicit patient consent.
               </p>
-              <div className="pt-2">
+
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
                 <button
                   type="button"
-                  onClick={() => onSelectPersona(activeRole.persona)}
-                  className="ts-button"
+                  onClick={() => onSelectPersona('patient_aarav')}
+                  className="ts-button !px-7 !py-3 !text-[15.5px]"
                 >
-                  <span>{activeRole.action}</span>
+                  <span>Patient Sign In / Book Appointment</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/directory')}
+                  className="ts-button-ghost"
+                >
+                  Browse directory
                 </button>
               </div>
             </div>
 
-            <div className="lg:col-span-6 divide-y divide-[#E3EBE7]">
-              {activeRole.sees.map((item) => (
-                <div key={item} className="py-4 flex items-start gap-3.5 text-[15px] text-[#111816]">
-                  <CheckCircle2 className="w-[18px] h-[18px] text-[#0D5C54] mt-0.5 shrink-0" />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 5: Evidence — Privacy Boundary */}
-      <section className="max-w-[1320px] mx-auto px-5 lg:px-10 py-16 lg:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          <div className="lg:col-span-5">
-            <h2 className="ts-title text-[clamp(1.8rem,3vw,2.6rem)] text-[#111816]">
-              Anonymized until accepted.
-            </h2>
-            <p className="mt-4 text-[16px] text-[#43524E] leading-relaxed">
-              Unchosen specialists never see personal identifiers or prescription photos. Access unlocks strictly for the clinician who claims the case or is selected by the patient.
-            </p>
-          </div>
-
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-10">
-            <div className="pt-5 border-t-2 border-[#C5D2CD] space-y-3">
-              <h3 className="font-display font-semibold text-[17px] text-[#111816]">
-                During broadcast
-              </h3>
-              <ul className="space-y-2.5 text-[14.5px] text-[#43524E]">
-                <li>Age, sex, city, and specialty</li>
-                <li>Clinical urgency level</li>
-                <li>Anonymized triage summary</li>
-                <li>Whether a prescription is attached</li>
-              </ul>
-            </div>
-            <div className="pt-5 border-t-2 border-[#0D5C54] space-y-3">
-              <h3 className="font-display font-semibold text-[17px] text-[#111816]">
-                After confirmation
-              </h3>
-              <ul className="space-y-2.5 text-[14.5px] text-[#111816]">
-                <li>Full patient name, phone, and ABHA ID</li>
-                <li>Complete clinical notes and short message</li>
-                <li>15-minute signed prescription URL</li>
-                <li>Direct referring clinician contact</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 6: Exception — Patient-Choice Fallback */}
-      <section className="bg-[#EAEDFB] border-y border-[#CFD6F0]">
-        <div className="max-w-[1320px] mx-auto px-5 lg:px-10 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-8 space-y-3">
-            <h2 className="ts-title text-[clamp(1.7rem,3vw,2.5rem)] text-[#232D72]">
-              If no doctor confirms in time, the patient chooses directly.
-            </h2>
-            <p className="text-[16px] text-[#353F7A] leading-relaxed max-w-[60ch]">
-              When a broadcast window expires with zero acceptances, the referral automatically opens patient-choice fallback so families can pick any verified specialist with transparent fees.
-            </p>
-          </div>
-          <div className="lg:col-span-4 lg:text-right">
-            <button
-              type="button"
-              onClick={() => onSelectPersona('patient_aarav')}
-              className="ts-button !bg-[#34429E]"
-            >
-              <span>Inspect patient portal</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 7: Consequence — Emergency Bypass */}
-      <section className="bg-[#FCEBEC] border-b border-[#EFCFD2]">
-        <div className="max-w-[1320px] mx-auto px-5 lg:px-10 py-12 lg:py-14 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-start gap-3.5 max-w-3xl">
-            <AlertTriangle className="w-5 h-5 text-[#A62626] mt-0.5 shrink-0" />
-            <div>
-              <h2 className="font-display font-semibold text-[18px] text-[#7E1B1B]">
-                Medical emergencies bypass the broadcast queue.
-              </h2>
-              <p className="mt-1 text-[14.5px] text-[#8F2828] leading-relaxed">
-                Emergency referrals skip wave timers and log a direct hospital handover immediately. Never wait for platform registration in a life-threatening situation.
+            {/* Full-width hero photography frame with calm diagonal route stroke */}
+            <div className="mt-10 lg:mt-12 relative rounded-2xl overflow-hidden bg-[#172724] aspect-[16/9] lg:aspect-[21/9]">
+              {!imgError ? (
+                <img
+                  src="/src/assets/images/hero_clinical_hub_1797575047514.jpg"
+                  alt="Clinical referral coordination center"
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgError(true)}
+                  className="w-full h-full object-cover object-center"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-[#0D5C54] to-[#111816]" />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#111816]/55 via-[#111816]/10 to-transparent pointer-events-none" />
+              <svg
+                viewBox="0 0 1200 420"
+                preserveAspectRatio="none"
+                className="hidden sm:block absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M -20 355 C 240 315, 340 245, 560 220 C 790 194, 920 115, 1220 65"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.68)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  className="terrain-route-line"
+                />
+                <circle cx="560" cy="220" r="6" fill="#FFFFFF" />
+                <circle cx="940" cy="122" r="5" fill="rgba(255,255,255,0.9)" />
+              </svg>
+              <p className="absolute bottom-5 left-6 right-6 text-[13px] text-white/90 flex flex-wrap items-center justify-between gap-2">
+                <span>Referring clinic to confirmed specialist, tracked end to end.</span>
+                {stats?.emergencyHubs?.[0] && (
+                  <span className="font-mono tabular-nums text-white">
+                    24x7 hub: {stats.emergencyHubs[0].name} ({stats.emergencyHubs[0].emergencyPhone})
+                  </span>
+                )}
               </p>
             </div>
-          </div>
-          {stats?.emergencyHubs?.[0] && (
-            <div className="shrink-0 font-mono tabular-nums text-[14px] font-medium text-[#7E1B1B]">
-              {stats.emergencyHubs[0].name}: {stats.emergencyHubs[0].emergencyPhone}
+          </section>
+
+          {/* Section 2: Scope / Live Network Strip (Open Hairline Grid, No Cards) */}
+          <section className="border-y border-[#D3DDD9] bg-[#EDF2EF]/60">
+            <div className="px-5 lg:px-10 py-10 lg:py-12">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 lg:divide-x divide-[#CFDAD5]">
+                <div className="lg:pr-6">
+                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
+                    {stats ? stats.verifiedDoctorsCount : '—'}
+                  </p>
+                  <p className="mt-2.5 text-[14px] text-[#43524E]">Verified specialists</p>
+                </div>
+                <div className="lg:px-8">
+                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
+                    {stats ? stats.verifiedFacilitiesCount : '—'}
+                  </p>
+                  <p className="mt-2.5 text-[14px] text-[#43524E]">Accredited facilities</p>
+                </div>
+                <div className="lg:px-8">
+                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
+                    {stats ? stats.totalReferralsCoordinated : '—'}
+                  </p>
+                  <p className="mt-2.5 text-[14px] text-[#43524E]">Referrals coordinated</p>
+                </div>
+                <div className="lg:pl-8">
+                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#0D5C54] leading-none">
+                    {stats ? stats.activeBroadcastsCount : '—'}
+                  </p>
+                  <p className="mt-2.5 text-[14px] text-[#43524E]">Active live broadcasts</p>
+                </div>
+              </div>
             </div>
-          )}
-        </div>
-      </section>
+          </section>
 
-      {/* Section 8: Continue */}
-      <section className="max-w-[1320px] mx-auto px-5 lg:px-10 py-16 lg:py-24">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-14 border-b border-[#D3DDD9]">
-          <div className="max-w-2xl space-y-4">
-            <h2 className="ts-title text-[clamp(2rem,4vw,3.4rem)] text-[#111816]">
-              Walk through a live referral right now.
-            </h2>
-            <p className="text-[16px] text-[#43524E]">
-              Every role runs against the live referral engine with zero commission or paid ranking.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => onSelectPersona('dr_sharma')}
-              className="ts-button"
-            >
-              <span>Enter workspace</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/auth/login')}
-              className="ts-button-ghost"
-            >
-              Open workspace
-            </button>
-          </div>
+          {/* Section 3: The Real Route (Interactive 5-Stop SVG Path) */}
+          <section className="px-5 lg:px-10 py-16 lg:py-24">
+            <div className="max-w-2xl">
+              <h2 className="ts-title text-[clamp(1.9rem,3.5vw,2.9rem)] text-[#111816]">
+                Every referral follows one visible route.
+              </h2>
+              <p className="mt-4 text-[16px] text-[#43524E] leading-relaxed">
+                Select a stop along the path to see what changes and which details stay locked.
+              </p>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+              <div className="lg:col-span-7">
+                <div className="relative pl-6 lg:pl-0">
+                  {/* Mobile vertical line / Desktop horizontal line */}
+                  <div className="lg:hidden absolute left-[7px] top-3 bottom-3 w-[1.5px] bg-[#C5D2CD]" />
+                  <div className="hidden lg:block absolute left-4 right-4 top-[11px] h-[1.5px] bg-[#C5D2CD]" />
+                  <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5 lg:gap-3">
+                    {ROUTE_STOPS.map((stop) => {
+                      const selected = stop.id === activeStop.id;
+                      return (
+                        <button
+                          key={stop.id}
+                          type="button"
+                          onClick={() => setActiveStop(stop)}
+                          className="group relative flex lg:flex-col items-center lg:items-start gap-4 lg:gap-3 text-left flex-1 focus-visible:outline-2 focus-visible:outline-[#0D5C54] rounded"
+                        >
+                          <span
+                            className={`relative z-10 w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center transition-colors -ml-[26px] lg:ml-0 shrink-0 ${
+                              selected
+                                ? 'bg-[#0D5C54] border-[#0D5C54]'
+                                : 'bg-[#F5F7F6] border-[#8FA19B] group-hover:border-[#0D5C54]'
+                            }`}
+                          >
+                            {selected && <span className="w-2 h-2 rounded-full bg-white" />}
+                          </span>
+                          <span
+                            className={`text-[15px] transition-colors ${
+                              selected
+                                ? 'text-[#111816] font-semibold'
+                                : 'text-[#43524E] group-hover:text-[#111816]'
+                            }`}
+                          >
+                            {stop.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 lg:border-l border-[#D3DDD9] lg:pl-10 space-y-4">
+                <h3 className="font-display font-semibold text-[22px] text-[#111816]">
+                  {activeStop.label}
+                </h3>
+                <p className="text-[15.5px] text-[#43524E] leading-relaxed">
+                  {activeStop.summary}
+                </p>
+                <p className="pt-3 border-t border-[#E0E8E5] text-[13.5px] text-[#0D5C54] font-medium">
+                  {activeStop.visibility}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 4: Try It — Interactive Role Preview */}
+          <section className="bg-white border-y border-[#D3DDD9]">
+            <div className="px-5 lg:px-10 py-16 lg:py-24">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                <div className="max-w-xl">
+                  <h2 className="ts-title text-[clamp(1.9rem,3.5vw,2.9rem)] text-[#111816]">
+                    Four workspaces sharing one live ledger.
+                  </h2>
+                </div>
+                <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workspace roles">
+                  {ROLE_VIEWS.map((role) => {
+                    const active = role.persona === activeRole.persona;
+                    return (
+                      <button
+                        key={role.persona}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setActiveRole(role)}
+                        className={`px-4 py-2 rounded-full text-[13.5px] font-medium transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[#111816] text-white'
+                            : 'bg-[#EBF1EE] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816]'
+                        }`}
+                      >
+                        {role.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pt-10 border-t border-[#E3EBE7]">
+                <div className="lg:col-span-6 space-y-5">
+                  <h3 className="font-display font-semibold text-[clamp(1.5rem,2.5vw,2rem)] tracking-[-0.015em] text-[#111816] leading-tight">
+                    {activeRole.heading}
+                  </h3>
+                  <p className="text-[16px] text-[#43524E] leading-relaxed max-w-[52ch]">
+                    {activeRole.description}
+                  </p>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => onSelectPersona(activeRole.persona)}
+                      className="ts-button"
+                    >
+                      <span>{activeRole.action}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-6 divide-y divide-[#E3EBE7]">
+                  {activeRole.sees.map((item) => (
+                    <div key={item} className="py-4 flex items-start gap-3.5 text-[15px] text-[#111816]">
+                      <CheckCircle2 className="w-[18px] h-[18px] text-[#0D5C54] mt-0.5 shrink-0" />
+                      <span>{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 5: Evidence — Privacy Boundary */}
+          <section className="px-5 lg:px-10 py-16 lg:py-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+              <div className="lg:col-span-5">
+                <h2 className="ts-title text-[clamp(1.8rem,3vw,2.6rem)] text-[#111816]">
+                  Anonymized until accepted.
+                </h2>
+                <p className="mt-4 text-[16px] text-[#43524E] leading-relaxed">
+                  Unchosen specialists never see personal identifiers or prescription photos. Access unlocks strictly for the clinician who claims the case or is selected by the patient.
+                </p>
+              </div>
+
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-10">
+                <div className="pt-5 border-t-2 border-[#C5D2CD] space-y-3">
+                  <h3 className="font-display font-semibold text-[17px] text-[#111816]">
+                    During broadcast
+                  </h3>
+                  <ul className="space-y-2.5 text-[14.5px] text-[#43524E]">
+                    <li>Age, sex, city, and specialty</li>
+                    <li>Clinical urgency level</li>
+                    <li>Anonymized triage summary</li>
+                    <li>Whether a prescription is attached</li>
+                  </ul>
+                </div>
+                <div className="pt-5 border-t-2 border-[#0D5C54] space-y-3">
+                  <h3 className="font-display font-semibold text-[17px] text-[#111816]">
+                    After confirmation
+                  </h3>
+                  <ul className="space-y-2.5 text-[14.5px] text-[#111816]">
+                    <li>Full patient name, phone, and ABHA ID</li>
+                    <li>Complete clinical notes and short message</li>
+                    <li>15-minute signed prescription URL</li>
+                    <li>Direct referring clinician contact</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 6: Exception — Patient-Choice Fallback */}
+          <section className="bg-[#EAEDFB] border-y border-[#CFD6F0]">
+            <div className="px-5 lg:px-10 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-8 space-y-3">
+                <h2 className="ts-title text-[clamp(1.7rem,3vw,2.5rem)] text-[#232D72]">
+                  If no doctor confirms in time, the patient chooses directly.
+                </h2>
+                <p className="text-[16px] text-[#353F7A] leading-relaxed max-w-[60ch]">
+                  When a broadcast window expires with zero acceptances, the referral automatically opens patient-choice fallback so families can pick any verified specialist with transparent fees.
+                </p>
+              </div>
+              <div className="lg:col-span-4 lg:text-right">
+                <button
+                  type="button"
+                  onClick={() => onSelectPersona('patient_aarav')}
+                  className="ts-button !bg-[#34429E]"
+                >
+                  <span>Inspect patient portal</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 7: Consequence — Emergency Bypass */}
+          <section className="bg-[#FCEBEC] border-b border-[#EFCFD2]">
+            <div className="px-5 lg:px-10 py-12 lg:py-14 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="flex items-start gap-3.5 max-w-3xl">
+                <AlertTriangle className="w-5 h-5 text-[#A62626] mt-0.5 shrink-0" />
+                <div>
+                  <h2 className="font-display font-semibold text-[18px] text-[#7E1B1B]">
+                    Medical emergencies bypass the broadcast queue.
+                  </h2>
+                  <p className="mt-1 text-[14.5px] text-[#8F2828] leading-relaxed">
+                    Emergency referrals skip wave timers and log a direct hospital handover immediately. Never wait for platform registration in a life-threatening situation.
+                  </p>
+                </div>
+              </div>
+              {stats?.emergencyHubs?.[0] && (
+                <div className="shrink-0 font-mono tabular-nums text-[14px] font-medium text-[#7E1B1B]">
+                  {stats.emergencyHubs[0].name}: {stats.emergencyHubs[0].emergencyPhone}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Section 8: Continue */}
+          <section className="px-5 lg:px-10 py-16 lg:py-24">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-14 border-b border-[#D3DDD9]">
+              <div className="max-w-2xl space-y-4">
+                <h2 className="ts-title text-[clamp(2rem,4vw,3.4rem)] text-[#111816]">
+                  Walk through a live referral right now.
+                </h2>
+                <p className="text-[16px] text-[#43524E]">
+                  Every role runs against the live referral engine with zero commission or paid ranking.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onSelectPersona('patient_aarav')}
+                  className="ts-button"
+                >
+                  <span>Patient Sign In / Book Appointment</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/auth/login')}
+                  className="ts-button-ghost"
+                >
+                  {auth ? 'Sign in with Google' : 'Open workspace'}
+                </button>
+              </div>
+            </div>
+
+            <footer className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px] text-[#667570]">
+              <div className="space-y-0.5">
+                <p className="font-semibold text-[#111816]">
+                  NHRF – National Health Referral System
+                </p>
+                <p className="italic">
+                  &ldquo;For the doctors, by the doctors, and with the doctors.&rdquo;
+                </p>
+                <p className="text-[12px] font-medium text-[#0D5C54]">
+                  Powered by PixiClinic
+                </p>
+              </div>
+              <div className="flex items-center gap-6">
+                <button type="button" onClick={() => onNavigate('/directory')} className="hover:text-[#111816]">
+                  Verified directory
+                </button>
+                <button type="button" onClick={() => onSelectPersona('nhfr_admin')} className="hover:text-[#111816]">
+                  Governance audit
+                </button>
+              </div>
+            </footer>
+          </section>
         </div>
 
-        <footer className="pt-8 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#667570]">
-          <span>NHFR — National Healthcare Referral System</span>
-          <div className="flex items-center gap-6">
-            <button type="button" onClick={() => onNavigate('/directory')} className="hover:text-[#111816]">
-              Verified directory
-            </button>
-            <button type="button" onClick={() => onSelectPersona('nhfr_admin')} className="hover:text-[#111816]">
-              Governance audit
-            </button>
-          </div>
-        </footer>
-      </section>
+        {/* Right Reserved AdSense Rail (desktop xl+) */}
+        <aside
+          aria-label="Reserved right margin"
+          data-ad-slot="right-rail"
+          className="hidden xl:block xl:w-[160px] 2xl:w-[200px] shrink-0"
+        >
+          <div className="sticky top-[92px] h-[600px] w-[160px] mx-auto" />
+        </aside>
+      </div>
     </div>
   );
 }
@@ -749,7 +911,7 @@ export function AuthPage({
         <div className="lg:col-span-6 space-y-6">
           <div>
             <h1 className="ts-title text-[clamp(2rem,3.6vw,2.9rem)] text-[#111816]">
-              Enter NHFR workspace
+              Enter NHRF workspace
             </h1>
             <p className="mt-3 text-[15.5px] text-[#43524E] leading-relaxed">
               Pick a live demo role on the right to test broadcasts, atomic claims, and fallback selection.
@@ -780,7 +942,7 @@ export function AuthPage({
           {tab === 'register' && (
             <div className="space-y-1.5">
               <label className="block text-[13px] font-medium text-[#111816]">
-                Select NHFR account role
+                Select NHRF account role
               </label>
               <select
                 value={selectedRole}
@@ -790,7 +952,7 @@ export function AuthPage({
                 <option value="REFERRING_DOCTOR">Referring doctor (primary/triage clinician)</option>
                 <option value="RECEIVING_DOCTOR">Receiving specialist / hospital</option>
                 <option value="PATIENT">Patient / authorized representative</option>
-                <option value="PLATFORM_ADMIN">NHFR verification reviewer / admin</option>
+                <option value="PLATFORM_ADMIN">NHRF verification reviewer / admin</option>
               </select>
             </div>
           )}
@@ -801,15 +963,16 @@ export function AuthPage({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            hidden={!auth}
-            disabled={!auth || authLoading}
-            className="ts-button w-full sm:w-auto !px-7"
-          >
-            <span>{authLoading ? 'Connecting to Google...' : auth ? 'Continue with Google' : 'Choose a demo role'}</span>
-          </button>
+          {auth && (
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={authLoading}
+              className="ts-button w-full sm:w-auto !px-7"
+            >
+              <span>{authLoading ? 'Connecting to Google...' : 'Continue with Google'}</span>
+            </button>
+          )}
         </div>
 
         <div className="lg:col-span-6 lg:border-l border-[#D3DDD9] lg:pl-12">

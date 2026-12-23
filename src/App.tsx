@@ -50,7 +50,7 @@ function getPageTitle(path: string): string {
   if (path === '/admin/rules') return 'Broadcast & Timeout Rules';
   if (path === '/admin/analytics') return 'Network Analytics & Audit';
   if (path === '/directory') return 'Verified Specialist Directory';
-  return 'NHFR Platform';
+  return 'NHRF Platform';
 }
 
 export default function App() {
@@ -95,7 +95,7 @@ export default function App() {
         setActorError(
           err instanceof Error
             ? err.message
-            : 'Unable to reach the NHFR API. Check server logs or retry.',
+            : 'Unable to reach the NHRF API. Check server logs or retry.',
         );
       });
   }, []);
@@ -152,7 +152,7 @@ export default function App() {
         <PublicHeader
           currentPath={path}
           onNavigate={navigate}
-          onEnterWorkspace={() => handleSelectPersona(activePersona ?? 'dr_sharma')}
+          onSelectPersona={handleSelectPersona}
         />
         {path === '/' && (
           <LandingPage onNavigate={navigate} onSelectPersona={handleSelectPersona} />
@@ -212,7 +212,7 @@ export default function App() {
 
     return (
       <div className="min-h-screen bg-[#F5F7F6] flex items-center justify-center text-sm text-[#667570]">
-        Connecting to NHFR Clinical Workspace...
+        Connecting to NHRF Clinical Workspace...
       </div>
     );
   }
