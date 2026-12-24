@@ -13,6 +13,7 @@ import { apiRequest } from '../lib/api.ts';
 import type { ReferralEventItem, SystemRules } from '../types/nhfr.ts';
 
 interface VerificationRow {
+  role: string;
   doctorId: string;
   fullName: string;
   email: string;
@@ -297,6 +298,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                   <tr key={row.doctorId} className="hover:bg-[#F5F7F6]/80 transition-colors">
                     <td className="py-4 px-5">
                       <p className="font-medium text-[#111816]">{row.fullName}</p>
+                      <p className="text-xs text-[#43524E]">{row.role === 'REFERRING_DOCTOR' ? 'Referring doctor' : 'Receiving doctor'}</p>
                       <p className="text-[12.5px] text-[#667570]">{row.facilityName}</p>
                     </td>
                     <td className="py-4 px-4 font-mono tabular-nums text-[12.5px] text-[#43524E]">

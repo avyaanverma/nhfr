@@ -1,20 +1,9 @@
-import { DemoLogin } from './pages/DemoLogin.tsx';
 import { useCallback, useEffect, useState } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { CheckCircle2 } from 'lucide-react';
-import { auth } from './lib/firebase.ts';
-import {
-  apiRequest,
-  getActiveDemoPersona,
-  setActiveDemoPersona,
-} from './lib/api.ts';
-import { AppShell, PERSONA_OPTIONS } from './components/layout/AppShell.tsx';
-import {
-  AuthPage,
-  LandingPage,
-  PublicDirectoryPage,
-  PublicHeader,
-} from './pages/PublicPages.tsx';
+import { apiRequest } from './lib/api.ts';
+import { AppShell, getNavForRole } from './components/layout/AppShell.tsx';
+import { AccountLogin } from './pages/AccountLogin.tsx';
+import { LandingPage, PublicDirectoryPage, PublicHeader } from './pages/PublicPages.tsx';
 import {
   DoctorDashboardPage,
   LiveBroadcastRoomPage,
@@ -35,7 +24,7 @@ import {
   AdminRulesPage,
   AdminVerificationPage,
 } from './pages/AdminPages.tsx';
-import type { ActiveActor, DemoPersonaKey, NotificationItem } from './types/nhfr.ts';
+import type { ActiveActor, NotificationItem, UserRole } from './types/nhfr.ts';
 
 function getPageTitle(path: string): string {
   if (path === '/doctor/dashboard') return 'Referring Doctor Overview';
@@ -45,7 +34,7 @@ function getPageTitle(path: string): string {
   if (path === '/provider/assigned') return 'Assigned Cases';
   if (path.startsWith('/provider/cases/')) return 'Unlocked Clinical Workspace';
   if (path === '/patient/dashboard') return 'My Referrals';
-  if (path.endsWith('/choose')) return 'Choose Your Specialist';
+  if (path.startsWith('/patient/referrals/') && path.endsWith('/choose')) return 'Choose Your Specialist';
   if (path.startsWith('/patient/referrals/')) return 'Live Referral Tracker';
   if (path === '/admin/verification') return 'Provider Verification Queue';
   if (path === '/admin/rules') return 'Broadcast & Timeout Rules';
@@ -54,15 +43,31 @@ function getPageTitle(path: string): string {
   return 'NHRF Platform';
 }
 
+function canOpenWorkspace(path: string, role: UserRole) {
+  if (path === '/directory') return true;
+
+  switch (role) {
+    case 'REFERRING_DOCTOR':
+      return path === '/doctor/dashboard' || /^\/doctor\/referrals\/[^/]+$/.test(path);
+    case 'RECEIVING_DOCTOR':
+      return path === '/provider/pool' || path === '/provider/assigned' || /^\/provider\/cases\/[^/]+$/.test(path);
+    case 'PATIENT':
+      return path === '/patient/dashboard' || /^\/patient\/referrals\/[^/]+(?:\/choose)?$/.test(path);
+    case 'PLATFORM_ADMIN':
+      return ['/admin/verification', '/admin/rules', '/admin/analytics'].includes(path);
+    case 'VERIFICATION_REVIEWER':
+      return path === '/admin/verification';
+    default:
+      return false;
+  }
+}
+
 export default function App() {
   const [path, setPath] = useState<string>(() => window.location.pathname || '/');
   const [locked, setLocked] = useState(false);
   const [actor, setActor] = useState<ActiveActor | null>(null);
   const [actorError, setActorError] = useState<string | null>(null);
-  const [activePersona, setPersonaState] = useState<DemoPersonaKey | null>(() =>
-    getActiveDemoPersona(),
-  );
-  const [firebaseUserEmail, setFirebaseUserEmail] = useState<string | null>(null);
+  const [sessionAttempt, setSessionAttempt] = useState(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -83,8 +88,11 @@ export default function App() {
     }, 4500);
   }, []);
 
-  const navigate = useCallback((nextPath: string) => {
-    window.history.pushState({}, '', nextPath);
+  const navigate = useCallback((nextPath: string, replace = false) => {
+    if (nextPath !== window.location.pathname) {
+      if (replace) window.history.replaceState({}, '', nextPath);
+      else window.history.pushState({}, '', nextPath);
+    }
     setPath(nextPath);
     window.scrollTo({ top: 0 });
   }, []);
@@ -95,46 +103,42 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const loadActorAndNotifs = useCallback(() => {
+  const isPublicPath = path === '/' || path === '/directory';
+  useEffect(() => {
+    if (isPublicPath || locked || actor) return;
+    const controller = new AbortController();
     setActorError(null);
-    apiRequest<{ actor: ActiveActor }>('/api/v1/me')
-      .then((res) => {
-        setActor(res.actor);
-        return apiRequest<{ notifications: NotificationItem[] }>('/api/v1/notifications');
+    apiRequest<{ actor: ActiveActor }>('/api/v1/me', { signal: controller.signal })
+      .then(({ actor }) => {
+        if (!controller.signal.aborted) setActor(actor);
       })
-      .then((nRes) => setNotifications(nRes.notifications))
       .catch((err) => {
-        setActorError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to reach the NHRF API. Check server logs or retry.',
-        );
+        if (controller.signal.aborted || err.status === 401) return;
+        setActorError(err instanceof Error ? err.message : 'Could not check your session. Please retry.');
       });
-  }, []);
+    return () => controller.abort();
+  }, [isPublicPath, locked, actor, sessionAttempt]);
 
   useEffect(() => {
-    if (!auth) return;
-    const unsub = onAuthStateChanged(auth, (user) => {
-      setFirebaseUserEmail(user?.email ?? null);
-    });
-    return () => unsub();
-  }, []);
+    if (!actor) return;
+    const controller = new AbortController();
+    apiRequest<{ notifications: NotificationItem[] }>('/api/v1/notifications', { signal: controller.signal })
+      .then(({ notifications }) => {
+        if (!controller.signal.aborted) setNotifications(notifications);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [actor, path]);
+
+  const workspacePath = actor && !canOpenWorkspace(path, actor.role)
+    ? getNavForRole(actor.role)[0].path
+    : path;
 
   useEffect(() => {
-    if (path !== '/' && path !== '/directory' && !locked) {
-      loadActorAndNotifs();
+    if (actor && !isPublicPath && workspacePath !== path) {
+      navigate(workspacePath, true);
     }
-  }, [path, activePersona, locked, loadActorAndNotifs]);
-
-  const handleSelectPersona = (persona: DemoPersonaKey) => {
-    setActiveDemoPersona(persona);
-    setPersonaState(persona);
-    const meta = PERSONA_OPTIONS.find((p) => p.key === persona);
-    if (meta) {
-      navigate(meta.defaultPath);
-      showToast(`Switched workspace to ${meta.label}`);
-    }
-  };
+  }, [actor, isPublicPath, workspacePath, path, navigate]);
 
   const handleMarkAllRead = () => {
     apiRequest('/api/v1/notifications/read', { method: 'POST' })
@@ -149,47 +153,27 @@ export default function App() {
       showToast('Sign out failed. Please retry.');
       return;
     }
-    setActiveDemoPersona(null);
-    if (auth?.currentUser) {
-      await signOut(auth).catch(() => {});
-    }
     window.location.replace('/');
   };
 
-  if (path !== '/' && path !== '/directory' && locked) {
-    return <DemoLogin onSignedIn={() => {
-      setActorError(null);
-      setLocked(false);
-    }} />;
-  }
-
-  if (path === '/' || (path === '/directory' && !actor) || (path === '/auth/login' && actor)) {
+  if (path === '/' || (path === '/directory' && !actor) || (!isPublicPath && locked)) {
+    const mode = path === '/auth/signup' ? 'signup' : 'login';
     return (
       <div className="min-h-screen bg-[#F5F7F6]">
-        <PublicHeader
-          currentPath={path}
-          onNavigate={navigate}
-          onSelectPersona={handleSelectPersona}
-        />
-        {path === '/' && (
-          <LandingPage onNavigate={navigate} onSelectPersona={handleSelectPersona} />
-        )}
-        {path === '/directory' && <PublicDirectoryPage />}
-        {path === '/auth/login' && (
-          <AuthPage
-            onSelectPersona={handleSelectPersona}
-            onGoogleAuthenticated={() => {
-              showToast('Signed in with Google.');
-              handleSelectPersona(activePersona ?? 'patient_aarav');
-            }}
-          />
-        )}
-        {toast && (
-          <div className="fixed bottom-5 right-5 z-50 bg-[#111816] text-white px-5 py-3 rounded-full text-[13px] font-medium flex items-center gap-2.5 shadow-lg">
-            <CheckCircle2 className="w-4 h-4 text-[#64B5AC] shrink-0" />
-            <span>{toast}</span>
-          </div>
-        )}
+        <PublicHeader currentPath={path} onNavigate={navigate} signedIn={!!actor} />
+        {path === '/' ? <LandingPage onNavigate={navigate} /> : path === '/directory'
+          ? <PublicDirectoryPage />
+          : (
+            <AccountLogin
+              key={mode}
+              mode={mode}
+              onNavigate={navigate}
+              onSignedIn={() => {
+                setActorError(null);
+                setLocked(false);
+              }}
+            />
+          )}
       </div>
     );
   }
@@ -209,7 +193,7 @@ export default function App() {
             <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
-                onClick={loadActorAndNotifs}
+                onClick={() => setSessionAttempt(value => value + 1)}
                 className="ts-button !min-block-size-[2.4rem] !text-[13px]"
               >
                 <span>Retry connection</span>
@@ -235,70 +219,67 @@ export default function App() {
   }
 
   const renderWorkspaceContent = () => {
-    if (path === '/directory') return <PublicDirectoryPage />;
+    if (workspacePath === '/directory') return <PublicDirectoryPage />;
 
     // Level 1: Referring Doctor
-    if (path === '/doctor/dashboard') return <DoctorDashboardPage onNavigate={navigate} />;
-    if (path === '/doctor/referrals/new') {
+    if (workspacePath === '/doctor/dashboard') return <DoctorDashboardPage onNavigate={navigate} />;
+    if (workspacePath === '/doctor/referrals/new') {
       return <NewReferralPage onNavigate={navigate} onToast={showToast} />;
     }
-    if (path.startsWith('/doctor/referrals/')) {
-      const id = path.replace('/doctor/referrals/', '');
+    if (workspacePath.startsWith('/doctor/referrals/')) {
+      const id = workspacePath.replace('/doctor/referrals/', '');
       return <LiveBroadcastRoomPage referralId={id} onNavigate={navigate} onToast={showToast} />;
     }
 
     // Level 2: Receiving Doctor / Hospital
-    if (path === '/provider/pool') {
+    if (workspacePath === '/provider/pool') {
       return <ProviderPoolPage onNavigate={navigate} onToast={showToast} />;
     }
-    if (path === '/provider/assigned') {
+    if (workspacePath === '/provider/assigned') {
       return <ProviderAssignedPage onNavigate={navigate} />;
     }
-    if (path.startsWith('/provider/cases/')) {
-      const id = path.replace('/provider/cases/', '');
+    if (workspacePath.startsWith('/provider/cases/')) {
+      const id = workspacePath.replace('/provider/cases/', '');
       return <ProviderCaseDetailPage referralId={id} onNavigate={navigate} onToast={showToast} />;
     }
 
     // Level 3: Patient Portal
-    if (path === '/patient/dashboard') {
+    if (workspacePath === '/patient/dashboard') {
       return <PatientDashboardPage onNavigate={navigate} />;
     }
-    if (path.startsWith('/patient/referrals/') && path.endsWith('/choose')) {
-      const id = path.replace('/patient/referrals/', '').replace('/choose', '');
+    if (/^\/patient\/referrals\/[^/]+\/choose$/.test(workspacePath)) {
+      const id = workspacePath.replace('/patient/referrals/', '').replace('/choose', '');
       return (
         <PatientChooseDoctorPage referralId={id} onNavigate={navigate} onToast={showToast} />
       );
     }
-    if (path.startsWith('/patient/referrals/')) {
-      const id = path.replace('/patient/referrals/', '');
+    if (workspacePath.startsWith('/patient/referrals/')) {
+      const id = workspacePath.replace('/patient/referrals/', '');
       return <PatientTrackerPage referralId={id} onNavigate={navigate} />;
     }
 
     // Level 4: Admin Portal
-    if (path === '/admin/verification') {
+    if (workspacePath === '/admin/verification') {
       return <AdminVerificationPage onToast={showToast} />;
     }
-    if (path === '/admin/rules') {
+    if (workspacePath === '/admin/rules') {
       return <AdminRulesPage onToast={showToast} />;
     }
-    if (path === '/admin/analytics') {
+    if (workspacePath === '/admin/analytics') {
       return <AdminAnalyticsPage onToast={showToast} />;
     }
 
-    return <DoctorDashboardPage onNavigate={navigate} />;
+    return null;
   };
 
   return (
     <>
       <AppShell
         actor={actor}
-        currentPath={path}
-        pageTitle={getPageTitle(path)}
+        currentPath={workspacePath}
+        pageTitle={getPageTitle(workspacePath)}
         notifications={notifications}
-        activePersona={activePersona}
-        firebaseUserEmail={firebaseUserEmail}
         onNavigate={navigate}
-        onSwitchPersona={handleSelectPersona}
         onMarkAllRead={handleMarkAllRead}
         onSignOut={handleExitToLanding}
       >

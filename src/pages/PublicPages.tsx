@@ -1,22 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   Building2,
   CheckCircle2,
-  ChevronDown,
   MapPin,
   Phone,
   Search,
   ShieldCheck,
-  Stethoscope,
-  User,
-  UserCheck,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
-import { auth, signInWithGoogle } from '../lib/firebase.ts';
-import { PERSONA_OPTIONS } from '../components/layout/AppShell.tsx';
-import type { DemoPersonaKey, DirectoryDoctor } from '../types/nhfr.ts';
+import type { DirectoryDoctor, UserRole } from '../types/nhfr.ts';
 
 interface PublicStats {
   verifiedDoctorsCount: number;
@@ -60,15 +53,14 @@ const ROUTE_STOPS = [
 ];
 
 const ROLE_VIEWS: {
-  persona: DemoPersonaKey;
+  role: UserRole;
   label: string;
   heading: string;
   description: string;
   sees: string[];
-  action: string;
 }[] = [
   {
-    persona: 'dr_sharma',
+    role: 'REFERRING_DOCTOR',
     label: 'Referring doctor',
     heading: 'Send once, watch the pool respond live.',
     description:
@@ -78,10 +70,9 @@ const ROLE_VIEWS: {
       'Live countdown timer with demo timeout trigger',
       'Assigned specialist details and closed-loop outcome note',
     ],
-    action: 'Open doctor console',
   },
   {
-    persona: 'dr_patel',
+    role: 'RECEIVING_DOCTOR',
     label: 'Receiving specialist',
     heading: 'Triage fast, claim atomically.',
     description:
@@ -91,10 +82,9 @@ const ROLE_VIEWS: {
       'Online availability toggle for incoming broadcasts',
       'Unlocked patient details and lightbox prescription after accept',
     ],
-    action: 'Open incoming pool',
   },
   {
-    persona: 'patient_aarav',
+    role: 'PATIENT',
     label: 'Patient portal',
     heading: 'Know where care stands at every step.',
     description:
@@ -104,10 +94,9 @@ const ROLE_VIEWS: {
       'Confirmed doctor, facility address, phone, and OPD fee',
       'Consent scope record and direct specialist fallback picker',
     ],
-    action: 'Open patient tracker',
   },
   {
-    persona: 'nhfr_admin',
+    role: 'PLATFORM_ADMIN',
     label: 'NHRF governance',
     heading: 'Verify credentials, tune rules, audit everything.',
     description:
@@ -117,66 +106,18 @@ const ROLE_VIEWS: {
       'Wave size, escalation interval, and timeout rules',
       'Complaints desk and append-only global audit log',
     ],
-    action: 'Open admin console',
   },
 ];
 
 export function PublicHeader({
   currentPath,
   onNavigate,
-  onSelectPersona,
+  signedIn,
 }: {
   currentPath: string;
   onNavigate: (path: string) => void;
-  onSelectPersona: (persona: DemoPersonaKey) => void;
+  signedIn: boolean;
 }) {
-  const [signInOpen, setSignInOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!signInOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setSignInOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSignInOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [signInOpen]);
-
-  const roleChoices: {
-    persona: DemoPersonaKey;
-    title: string;
-    description: string;
-    icon: typeof User;
-  }[] = [
-    {
-      persona: 'patient_aarav',
-      title: 'Sign in as Patient',
-      description: 'Track referrals & book appointment',
-      icon: User,
-    },
-    {
-      persona: 'dr_sharma',
-      title: 'Sign in as Doctor',
-      description: 'Refer patients or manage broadcasts',
-      icon: Stethoscope,
-    },
-    {
-      persona: 'nhfr_admin',
-      title: 'Sign in as Administrator',
-      description: 'Verification, rules & network audit',
-      icon: ShieldCheck,
-    },
-  ];
-
   return (
     <header className="sticky top-0 z-30 bg-[#F5F7F6]/94 backdrop-blur-sm border-b border-[#D3DDD9]">
       <div className="max-w-[1240px] mx-auto px-5 lg:px-8 h-[76px] flex items-center justify-between gap-4">
@@ -219,81 +160,13 @@ export function PublicHeader({
           </button>
         </nav>
 
-        <div className="relative shrink-0" ref={menuRef}>
-          <button
-            type="button"
-            onClick={() => setSignInOpen((open) => !open)}
-            aria-haspopup="menu"
-            aria-expanded={signInOpen}
-            className="ts-button !min-block-size-[2.55rem] !py-2 !px-5 !text-[14px] gap-2"
-          >
-            <span>Sign In</span>
-            <ChevronDown
-              className={`w-4 h-4 transition-transform duration-150 ${
-                signInOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-
-          {signInOpen && (
-            <div
-              role="menu"
-              aria-label="Choose sign in role"
-              className="absolute right-0 mt-2.5 w-[290px] bg-white border border-[#CFDAD5] rounded-2xl shadow-xl shadow-[#111816]/10 overflow-hidden z-50"
-            >
-              <div className="px-4 py-3 border-b border-[#E6ECE9] bg-[#F8FAF9]">
-                <p className="text-[12px] font-semibold text-[#111816]">
-                  Choose your role to continue
-                </p>
-                <p className="text-[11px] text-[#667570] mt-0.5">
-                  NHRF – National Health Referral System
-                </p>
-              </div>
-              <div className="p-1.5 space-y-0.5">
-                {roleChoices.map((choice) => {
-                  const Icon = choice.icon;
-                  return (
-                    <button
-                      key={choice.persona}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setSignInOpen(false);
-                        onSelectPersona(choice.persona);
-                      }}
-                      className="w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-[#EBF1EE] transition-colors group"
-                    >
-                      <span className="mt-0.5 w-8 h-8 rounded-full bg-[#E5F0EE] text-[#0D5C54] flex items-center justify-center shrink-0 group-hover:bg-[#0D5C54] group-hover:text-white transition-colors">
-                        <Icon className="w-4 h-4" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-[13.5px] font-semibold text-[#111816] leading-snug">
-                          {choice.title}
-                        </span>
-                        <span className="block text-[12px] text-[#667570] mt-0.5">
-                          {choice.description}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="px-4 py-2.5 border-t border-[#E6ECE9] bg-[#F8FAF9] flex items-center justify-between text-[12px]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSignInOpen(false);
-                    onNavigate('/auth/login');
-                  }}
-                  className="text-[#0D5C54] font-medium hover:underline"
-                >
-                  {auth ? 'Google sign-in & all demo roles' : 'All demo roles'}
-                </button>
-                <ArrowRight className="w-3.5 h-3.5 text-[#0D5C54]" />
-              </div>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('/auth/login')}
+          className="ts-button shrink-0 !min-block-size-[2.55rem] !py-2 !px-5 !text-[14px]"
+        >
+          {signedIn ? 'Workspace' : 'Sign in'}
+        </button>
       </div>
     </header>
   );
@@ -301,10 +174,8 @@ export function PublicHeader({
 
 export function LandingPage({
   onNavigate,
-  onSelectPersona,
 }: {
   onNavigate: (path: string) => void;
-  onSelectPersona: (persona: DemoPersonaKey) => void;
 }) {
   const [stats, setStats] = useState<PublicStats | null>(null);
   const [imgError, setImgError] = useState(false);
@@ -356,10 +227,10 @@ export function LandingPage({
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
                 <button
                   type="button"
-                  onClick={() => onSelectPersona('patient_aarav')}
+                  onClick={() => onNavigate('/auth/login')}
                   className="ts-button !px-7 !py-3 !text-[15.5px]"
                 >
-                  <span>Patient Sign In / Book Appointment</span>
+                  <span>Sign in</span>
                 </button>
                 <button
                   type="button"
@@ -522,10 +393,10 @@ export function LandingPage({
                 </div>
                 <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workspace roles">
                   {ROLE_VIEWS.map((role) => {
-                    const active = role.persona === activeRole.persona;
+                    const active = role.role === activeRole.role;
                     return (
                       <button
-                        key={role.persona}
+                        key={role.role}
                         type="button"
                         role="tab"
                         aria-selected={active}
@@ -554,10 +425,10 @@ export function LandingPage({
                   <div className="pt-2">
                     <button
                       type="button"
-                      onClick={() => onSelectPersona(activeRole.persona)}
+                      onClick={() => onNavigate('/auth/login')}
                       className="ts-button"
                     >
-                      <span>{activeRole.action}</span>
+                      <span>Sign in to your workspace</span>
                     </button>
                   </div>
                 </div>
@@ -627,10 +498,10 @@ export function LandingPage({
               <div className="lg:col-span-4 lg:text-right">
                 <button
                   type="button"
-                  onClick={() => onSelectPersona('patient_aarav')}
+                  onClick={() => onNavigate('/auth/login')}
                   className="ts-button !bg-[#34429E]"
                 >
-                  <span>Inspect patient portal</span>
+                  <span>Sign in to track referrals</span>
                 </button>
               </div>
             </div>
@@ -663,7 +534,7 @@ export function LandingPage({
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-14 border-b border-[#D3DDD9]">
               <div className="max-w-2xl space-y-4">
                 <h2 className="ts-title text-[clamp(2rem,4vw,3.4rem)] text-[#111816]">
-                  Walk through a live referral right now.
+                  Follow your referrals in NHRF.
                 </h2>
                 <p className="text-[16px] text-[#43524E]">
                   Every role runs against the live referral engine with zero commission or paid ranking.
@@ -672,17 +543,17 @@ export function LandingPage({
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => onSelectPersona('patient_aarav')}
+                  onClick={() => onNavigate('/auth/login')}
                   className="ts-button"
                 >
-                  <span>Patient Sign In / Book Appointment</span>
+                  <span>Sign in</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigate('/auth/login')}
+                  onClick={() => onNavigate('/auth/signup')}
                   className="ts-button-ghost"
                 >
-                  {auth ? 'Sign in with Google' : 'Open workspace'}
+                  Create account
                 </button>
               </div>
             </div>
@@ -703,8 +574,8 @@ export function LandingPage({
                 <button type="button" onClick={() => onNavigate('/directory')} className="hover:text-[#111816]">
                   Verified directory
                 </button>
-                <button type="button" onClick={() => onSelectPersona('nhfr_admin')} className="hover:text-[#111816]">
-                  Governance audit
+                <button type="button" onClick={() => onNavigate('/auth/login')} className="hover:text-[#111816]">
+                  Governance sign-in
                 </button>
               </div>
             </footer>
@@ -876,130 +747,6 @@ export function PublicDirectoryPage({
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-export function AuthPage({
-  onSelectPersona,
-  onGoogleAuthenticated,
-}: {
-  onSelectPersona: (persona: DemoPersonaKey) => void;
-  onGoogleAuthenticated: () => void;
-}) {
-  const [tab, setTab] = useState<'login' | 'register'>('login');
-  const [selectedRole, setSelectedRole] = useState('REFERRING_DOCTOR');
-  const [authLoading, setAuthLoading] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
-
-  const handleGoogleSignIn = async () => {
-    setAuthLoading(true);
-    setAuthError(null);
-    try {
-      await signInWithGoogle();
-      onGoogleAuthenticated();
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  return (
-    <div className="max-w-[1120px] mx-auto px-5 lg:px-10 py-14 lg:py-20">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-        <div className="lg:col-span-6 space-y-6">
-          <div>
-            <h1 className="ts-title text-[clamp(2rem,3.6vw,2.9rem)] text-[#111816]">
-              Enter NHRF workspace
-            </h1>
-            <p className="mt-3 text-[15.5px] text-[#43524E] leading-relaxed">
-              Pick a live demo role on the right to test broadcasts, atomic claims, and fallback selection.
-            </p>
-          </div>
-
-          <div className="inline-flex items-center gap-1 p-1 bg-[#EBF1EE] rounded-full">
-            <button
-              type="button"
-              onClick={() => setTab('login')}
-              className={`px-4 py-1.5 text-[13px] font-medium rounded-full transition-colors ${
-                tab === 'login' ? 'bg-white text-[#111816]' : 'text-[#43524E]'
-              }`}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('register')}
-              className={`px-4 py-1.5 text-[13px] font-medium rounded-full transition-colors ${
-                tab === 'register' ? 'bg-white text-[#111816]' : 'text-[#43524E]'
-              }`}
-            >
-              Onboard role
-            </button>
-          </div>
-
-          {tab === 'register' && (
-            <div className="space-y-1.5">
-              <label className="block text-[13px] font-medium text-[#111816]">
-                Select NHRF account role
-              </label>
-              <select
-                value={selectedRole}
-                onChange={(e) => setSelectedRole(e.target.value)}
-                className="nhfr-field h-11 px-3.5"
-              >
-                <option value="REFERRING_DOCTOR">Referring doctor (primary/triage clinician)</option>
-                <option value="RECEIVING_DOCTOR">Receiving specialist / hospital</option>
-                <option value="PATIENT">Patient / authorized representative</option>
-                <option value="PLATFORM_ADMIN">NHRF verification reviewer / admin</option>
-              </select>
-            </div>
-          )}
-
-          {authError && (
-            <div className="p-3.5 rounded-xl bg-[#FCEBEC] text-[#A62626] text-[13px] font-medium">
-              {authError}
-            </div>
-          )}
-
-          {auth && (
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={authLoading}
-              className="ts-button w-full sm:w-auto !px-7"
-            >
-              <span>{authLoading ? 'Connecting to Google...' : 'Continue with Google'}</span>
-            </button>
-          )}
-        </div>
-
-        <div className="lg:col-span-6 lg:border-l border-[#D3DDD9] lg:pl-12">
-          <h2 className="font-display font-semibold text-[16px] text-[#111816] mb-4 flex items-center gap-2">
-            <UserCheck className="w-4 h-4 text-[#0D5C54]" />
-            One-click demo mode
-          </h2>
-          <div className="divide-y divide-[#D3DDD9]">
-            {PERSONA_OPTIONS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => onSelectPersona(p.key)}
-                className="w-full py-4 flex items-center justify-between gap-4 text-left group hover:bg-[#EDF2EF]/70 px-3 -mx-3 rounded-xl transition-colors"
-              >
-                <div>
-                  <p className="text-[15px] font-semibold text-[#111816] group-hover:text-[#0D5C54] transition-colors">
-                    {p.label}
-                  </p>
-                  <p className="text-[13px] text-[#667570] mt-0.5">{p.sub}</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#667570] group-hover:text-[#0D5C54] shrink-0 transition-transform group-hover:translate-x-0.5" />
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

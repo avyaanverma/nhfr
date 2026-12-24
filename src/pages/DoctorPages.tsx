@@ -242,7 +242,8 @@ export function NewReferralPage({
 }) {
   const [patients, setPatients] = useState<PatientRecord[]>([]);
   const [doctors, setDoctors] = useState<DirectoryDoctor[]>([]);
-  const [patientMode, setPatientMode] = useState<'existing' | 'new'>('existing');
+  const [patientMode, setPatientMode] = useState<'existing' | 'id' | 'new'>('id');
+  const [sharedPatientId, setSharedPatientId] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState('');
   const [newPatient, setNewPatient] = useState({
     fullName: '',
@@ -321,9 +322,9 @@ export function NewReferralPage({
     setSubmitting(true);
     try {
       const payload = {
-        ...(patientMode === 'existing'
-          ? { patientId: selectedPatientId }
-          : { newPatient }),
+        ...(patientMode === 'new'
+          ? { newPatient }
+          : { patientId: patientMode === 'id' ? sharedPatientId.trim() : selectedPatientId }),
         consentGiven: true as const,
         specialty,
         urgency,
@@ -386,6 +387,16 @@ export function NewReferralPage({
           <div className="inline-flex items-center gap-1 p-1 bg-[#EBF1EE] rounded-full">
             <button
               type="button"
+              onClick={() => setPatientMode('id')}
+              className={`px-3.5 py-1 text-[12.5px] font-medium rounded-full transition-colors ${
+                patientMode === 'id' ? 'bg-white text-[#111816]' : 'text-[#43524E]'
+              }`}
+            >
+              Patient ID
+            </button>
+            <button
+              type="button"
+              disabled={patients.length === 0}
               onClick={() => setPatientMode('existing')}
               className={`px-3.5 py-1 text-[12.5px] font-medium rounded-full transition-colors ${
                 patientMode === 'existing' ? 'bg-white text-[#111816]' : 'text-[#43524E]'
@@ -405,7 +416,21 @@ export function NewReferralPage({
           </div>
         </div>
 
-        {patientMode === 'existing' ? (
+        {patientMode === 'id' ? (
+          <label className="block text-[13px] font-medium text-[#43524E]">
+            Patient ID shared with you
+            <input
+              type="text"
+              value={sharedPatientId}
+              onChange={(event) => setSharedPatientId(event.target.value)}
+              className="nhfr-field h-11 px-3.5 mt-1.5"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+            />
+          </label>
+        ) : patientMode === 'existing' ? (
           <select
             value={selectedPatientId}
             onChange={(e) => setSelectedPatientId(e.target.value)}

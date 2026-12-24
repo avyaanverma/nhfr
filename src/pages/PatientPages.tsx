@@ -15,13 +15,14 @@ import {
   CountdownTimer,
   StatusBadge,
 } from '../components/referrals/StatusBadge.tsx';
-import type { DirectoryDoctor, ReferralSummary } from '../types/nhfr.ts';
+import type { ActiveActor, DirectoryDoctor, ReferralSummary } from '../types/nhfr.ts';
 
 export function PatientDashboardPage({
   onNavigate,
 }: {
   onNavigate: (path: string) => void;
 }) {
+  const [patientId, setPatientId] = useState<string | null>(null);
   const [referrals, setReferrals] = useState<ReferralSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -33,6 +34,9 @@ export function PatientDashboardPage({
   };
 
   useEffect(() => {
+    apiRequest<{ actor: ActiveActor }>('/api/v1/me')
+      .then(({ actor }) => setPatientId(actor.patientId ?? null))
+      .catch(() => {});
     load();
     const timer = window.setInterval(load, 5000);
     return () => window.clearInterval(timer);
@@ -48,6 +52,14 @@ export function PatientDashboardPage({
           Follow specialist confirmations, review your sharing consent, or choose your own doctor if fallback opens.
         </p>
       </div>
+
+      {patientId && (
+        <section className="rounded-2xl border border-[#D3DDD9] p-4">
+          <h3 className="text-sm font-semibold">Your patient ID</h3>
+          <p className="mt-1 text-sm text-[#43524E]">Share it with a doctor when you agree to a referral.</p>
+          <code className="mt-2 block break-all text-sm">{patientId}</code>
+        </section>
+      )}
 
       {loading ? (
         <div className="py-10 text-center text-sm text-[#667570]">Loading your referrals...</div>

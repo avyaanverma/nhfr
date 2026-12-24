@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { and, asc, desc, eq, inArray, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, inArray, isNotNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   complaintCases,
@@ -30,7 +30,16 @@ import type {
   SystemRules,
 } from '../types/nhfr.ts';
 
+export class ReferralAccessError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+const activeOfferStatuses = ['PENDING', 'VIEWED', 'INFO_REQUESTED'];
+
 function sanitizeError(context: string, error: unknown): never {
+  if (error instanceof ReferralAccessError) throw error;
   console.error(`${context}:`, error);
   throw new Error('Database operation failed. Please try again.', { cause: error });
 }
@@ -153,9 +162,20 @@ export async function getPublicNetworkStats() {
   }
 }
 
-export async function getPatientsList() {
+export async function getPatientsList(actor: ActiveActor) {
   try {
-    return await db.select().from(patients).orderBy(desc(patients.createdAt));
+    if (actor.role === 'PLATFORM_ADMIN') {
+      return await db.select().from(patients).orderBy(desc(patients.createdAt));
+    }
+    if (actor.role !== 'REFERRING_DOCTOR' || !actor.doctorProfileId) return [];
+    return await db
+      .select()
+      .from(patients)
+      .where(exists(db.select({ id: referrals.id }).from(referrals).where(and(
+        eq(referrals.patientId, patients.id),
+        eq(referrals.referringDoctorId, actor.doctorProfileId),
+      ))))
+      .orderBy(desc(patients.createdAt));
   } catch (error) {
     return sanitizeError('getPatientsList', error);
   }
@@ -211,7 +231,7 @@ async function buildReferralSummary(
   const isReferringOwner = actor.doctorProfileId === row.referringDoctorId;
   const isAssignedWinner = actor.doctorProfileId != null && actor.doctorProfileId === row.assignedDoctorId;
   const isPatientOwner = actor.patientId != null && actor.patientId === row.patientId;
-  const isAdmin = actor.role === 'PLATFORM_ADMIN' || actor.role === 'VERIFICATION_REVIEWER';
+  const isAdmin = actor.role === 'PLATFORM_ADMIN';
   const piiUnlocked = isReferringOwner || isAssignedWinner || isPatientOwner || isAdmin;
 
   const offerStats = {
@@ -238,13 +258,13 @@ async function buildReferralSummary(
     acceptedAt: row.acceptedAt ? row.acceptedAt.toISOString() : null,
     attendedAt: row.attendedAt ? row.attendedAt.toISOString() : null,
     closedAt: row.closedAt ? row.closedAt.toISOString() : null,
-    closureSummary: row.closureSummary,
+    closureSummary: piiUnlocked ? row.closureSummary : null,
     createdAt: row.createdAt.toISOString(),
     hasPrescription: Boolean(row.prescriptionImagePath),
     hasShortMessage: Boolean(row.shortMessage && row.shortMessage.trim().length > 0),
     piiUnlocked,
     patient: {
-      id: pat.id,
+      id: piiUnlocked ? pat.id : '',
       fullName: piiUnlocked ? pat.fullName : null,
       age: pat.age,
       sex: pat.sex,
@@ -270,7 +290,7 @@ export async function getReferralsForActor(actor: ActiveActor): Promise<Referral
   try {
     let rows: (typeof referrals.$inferSelect)[] = [];
 
-    if (actor.role === 'PLATFORM_ADMIN' || actor.role === 'VERIFICATION_REVIEWER') {
+    if (actor.role === 'PLATFORM_ADMIN') {
       rows = await db.select().from(referrals).orderBy(desc(referrals.createdAt)).limit(50);
     } else if (actor.role === 'REFERRING_DOCTOR' && actor.doctorProfileId) {
       rows = await db
@@ -312,7 +332,7 @@ export async function getReferralDetailForActor(
     const isReferringOwner = actor.doctorProfileId === row.referringDoctorId;
     const isAssignedWinner = actor.doctorProfileId != null && actor.doctorProfileId === row.assignedDoctorId;
     const isPatientOwner = actor.patientId != null && actor.patientId === row.patientId;
-    const isAdmin = actor.role === 'PLATFORM_ADMIN' || actor.role === 'VERIFICATION_REVIEWER';
+    const isAdmin = actor.role === 'PLATFORM_ADMIN';
 
     let hasOffer = false;
     if (actor.role === 'RECEIVING_DOCTOR' && actor.doctorProfileId) {
@@ -326,12 +346,13 @@ export async function getReferralDetailForActor(
           ),
         )
         .limit(1);
-      hasOffer = Boolean(offer);
-      if (offer && offer.status === 'PENDING') {
+      hasOffer = !!offer && row.status === 'BROADCASTING' &&
+        row.responseDeadlineAt > new Date() && activeOfferStatuses.includes(offer.status);
+      if (hasOffer && offer?.status === 'PENDING') {
         await db
           .update(referralOffers)
           .set({ status: 'VIEWED', viewedAt: new Date() })
-          .where(eq(referralOffers.id, offer.id));
+          .where(and(eq(referralOffers.id, offer.id), eq(referralOffers.status, 'PENDING')));
         await db.insert(referralEvents).values({
           referralId,
           actorId: actor.userId,
@@ -358,7 +379,7 @@ export async function getReferralDetailForActor(
 
     return {
       referral: summary,
-      events: eventRows.map((e) => ({
+      events: (summary.piiUnlocked ? eventRows : []).map((e) => ({
         id: e.id,
         referralId: e.referralId,
         actorId: e.actorId,
@@ -367,7 +388,7 @@ export async function getReferralDetailForActor(
         metadata: (e.metadata ?? {}) as Record<string, unknown>,
         createdAt: e.createdAt.toISOString(),
       })),
-      consent: consentRows[0]
+      consent: summary.piiUnlocked && consentRows[0]
         ? {
             consentGiven: consentRows[0].consentGiven,
             capturedAt: consentRows[0].capturedAt.toISOString(),
@@ -384,12 +405,10 @@ export async function generatePrescriptionUrlForActor(referralId: string, actor:
   try {
     const [row] = await db.select().from(referrals).where(eq(referrals.id, referralId)).limit(1);
     if (!row) return { status: 404 as const, error: 'Referral not found.' };
-    if (!row.prescriptionImagePath) return { status: 404 as const, error: 'No prescription attached.' };
-
     const isReferringOwner = actor.doctorProfileId === row.referringDoctorId;
     const isAssignedWinner = actor.doctorProfileId != null && actor.doctorProfileId === row.assignedDoctorId;
     const isPatientOwner = actor.patientId != null && actor.patientId === row.patientId;
-    const isAdmin = actor.role === 'PLATFORM_ADMIN' || actor.role === 'VERIFICATION_REVIEWER';
+    const isAdmin = actor.role === 'PLATFORM_ADMIN';
 
     if (!isReferringOwner && !isAssignedWinner && !isPatientOwner && !isAdmin) {
       return {
@@ -397,6 +416,8 @@ export async function generatePrescriptionUrlForActor(referralId: string, actor:
         error: 'Forbidden: Prescription image unlocks only after referral acceptance.',
       };
     }
+
+    if (!row.prescriptionImagePath) return { status: 404 as const, error: 'No prescription attached.' };
 
     const tokenStorageRef = row.prescriptionImagePath.startsWith('db-inline:')
       ? 'db-inline'
@@ -515,6 +536,24 @@ export async function createReferralWithBroadcast(
     const rules = await getSystemRules();
     let resolvedPatientId = input.patientId;
 
+    if (resolvedPatientId) {
+      const [patient] = await db
+        .select({ id: patients.id })
+        .from(patients)
+        .where(and(
+          eq(patients.id, resolvedPatientId),
+          or(
+            isNotNull(patients.userId),
+            exists(db.select({ id: referrals.id }).from(referrals).where(and(
+              eq(referrals.patientId, patients.id),
+              eq(referrals.referringDoctorId, actor.doctorProfileId),
+            ))),
+          ),
+        ))
+        .limit(1);
+      if (!patient) throw new ReferralAccessError(404, 'Patient ID was not found.');
+    }
+
     if (!resolvedPatientId && input.newPatient) {
       const [createdPat] = await db
         .insert(patients)
@@ -562,8 +601,11 @@ export async function createReferralWithBroadcast(
         acceptingReferrals: doctorProfiles.acceptingReferrals,
       })
       .from(doctorProfiles)
+      .innerJoin(userAccounts, eq(doctorProfiles.userId, userAccounts.id))
       .where(
         and(
+          eq(userAccounts.isActive, true),
+          eq(userAccounts.role, 'RECEIVING_DOCTOR'),
           eq(doctorProfiles.verificationStatus, 'VERIFIED'),
           eq(doctorProfiles.acceptingReferrals, true),
           ne(doctorProfiles.id, actor.doctorProfileId),
@@ -722,6 +764,7 @@ export async function getProviderPool(actor: ActiveActor): Promise<{
           eq(referralOffers.targetDoctorId, actor.doctorProfileId),
           inArray(referralOffers.status, ['PENDING', 'VIEWED', 'INFO_REQUESTED']),
           eq(referrals.status, 'BROADCASTING'),
+          gt(referrals.responseDeadlineAt, new Date()),
         ),
       );
 
@@ -800,7 +843,25 @@ export async function acceptReferralOfferAtomic(referralId: string, actor: Activ
         return { ok: false as const, reason: 'DOCTOR_NOT_VERIFIED' };
       }
 
-      // Single conditional atomic UPDATE prevents concurrent double-booking
+      // Lock in the same order as decline and info requests. Read the offer
+      // after taking the lock so a concurrent decline cannot be missed.
+      const [openReferral] = await tx
+        .select({ id: referrals.id })
+        .from(referrals)
+        .where(and(eq(referrals.id, referralId), eq(referrals.status, 'BROADCASTING')))
+        .for('update');
+      if (!openReferral) {
+        return { ok: false as const, reason: 'ALREADY_CLAIMED_OR_EXPIRED' };
+      }
+
+      const now = new Date();
+      const activeOffer = tx.select({ id: referralOffers.id }).from(referralOffers).where(and(
+        eq(referralOffers.referralId, referralId),
+        eq(referralOffers.targetDoctorId, doctorId),
+        inArray(referralOffers.status, activeOfferStatuses),
+      ));
+
+      // Check the targeted offer on the assignment UPDATE to prevent double-booking.
       const updatedRows = await tx
         .update(referrals)
         .set({
@@ -809,17 +870,15 @@ export async function acceptReferralOfferAtomic(referralId: string, actor: Activ
           acceptedAt: new Date(),
           updatedAt: new Date(),
         })
-        .where(and(eq(referrals.id, referralId), eq(referrals.status, 'BROADCASTING')))
+        .where(and(
+          eq(referrals.id, referralId),
+          eq(referrals.status, 'BROADCASTING'),
+          gt(referrals.responseDeadlineAt, now),
+          exists(activeOffer),
+        ))
         .returning();
 
       if (updatedRows.length === 0) {
-        await tx.insert(referralEvents).values({
-          referralId,
-          actorId: actor.userId,
-          actorRole: actor.role,
-          eventType: 'ACCEPT_ATTEMPT_LOST',
-          metadata: { doctorId, doctorName: actor.fullName },
-        });
         return { ok: false as const, reason: 'ALREADY_CLAIMED_OR_EXPIRED' };
       }
 
@@ -911,15 +970,29 @@ export async function declineOffer(referralId: string, reason: string, actor: Ac
     const doctorId = actor.doctorProfileId;
 
     return await db.transaction(async (tx) => {
-      await tx
+      const [openReferral] = await tx
+        .select({ id: referrals.id })
+        .from(referrals)
+        .where(and(
+          eq(referrals.id, referralId),
+          eq(referrals.status, 'BROADCASTING'),
+          gt(referrals.responseDeadlineAt, new Date()),
+        ))
+        .for('update');
+      if (!openReferral) throw new ReferralAccessError(409, 'This referral is no longer open.');
+
+      const [offer] = await tx
         .update(referralOffers)
         .set({ status: 'DECLINED', declineReason: reason, respondedAt: new Date() })
         .where(
           and(
             eq(referralOffers.referralId, referralId),
             eq(referralOffers.targetDoctorId, doctorId),
+            inArray(referralOffers.status, activeOfferStatuses),
           ),
-        );
+        )
+        .returning({ id: referralOffers.id });
+      if (!offer) throw new ReferralAccessError(403, 'No active offer is assigned to you.');
 
       await tx.insert(referralEvents).values({
         referralId,
@@ -986,15 +1059,29 @@ export async function requestOfferInfo(referralId: string, note: string, actor: 
     if (!actor.doctorProfileId) throw new Error('Doctor profile required.');
 
     await db.transaction(async (tx) => {
-      await tx
+      const [openReferral] = await tx
+        .select({ id: referrals.id })
+        .from(referrals)
+        .where(and(
+          eq(referrals.id, referralId),
+          eq(referrals.status, 'BROADCASTING'),
+          gt(referrals.responseDeadlineAt, new Date()),
+        ))
+        .for('update');
+      if (!openReferral) throw new ReferralAccessError(409, 'This referral is no longer open.');
+
+      const [offer] = await tx
         .update(referralOffers)
         .set({ status: 'INFO_REQUESTED', infoRequestNote: note, respondedAt: new Date() })
         .where(
           and(
             eq(referralOffers.referralId, referralId),
             eq(referralOffers.targetDoctorId, actor.doctorProfileId!),
+            inArray(referralOffers.status, activeOfferStatuses),
           ),
-        );
+        )
+        .returning({ id: referralOffers.id });
+      if (!offer) throw new ReferralAccessError(403, 'No active offer is assigned to you.');
 
       await tx.insert(referralEvents).values({
         referralId,
@@ -1040,6 +1127,9 @@ export async function patientSelectDoctor(
   actor: ActiveActor,
 ) {
   try {
+    if (actor.role !== 'PLATFORM_ADMIN' && (actor.role !== 'PATIENT' || !actor.patientId)) {
+      throw new ReferralAccessError(403, 'No patient profile is linked to this account.');
+    }
     const txResult = await db.transaction(async (tx) => {
       const [doc] = await tx
         .select({
@@ -1052,6 +1142,8 @@ export async function patientSelectDoctor(
         .where(
           and(
             eq(doctorProfiles.id, chosenDoctorId),
+            eq(userAccounts.role, 'RECEIVING_DOCTOR'),
+            eq(userAccounts.isActive, true),
             eq(doctorProfiles.verificationStatus, 'VERIFIED'),
           ),
         )
@@ -1067,7 +1159,11 @@ export async function patientSelectDoctor(
           acceptedAt: new Date(),
           updatedAt: new Date(),
         })
-        .where(and(eq(referrals.id, referralId), eq(referrals.status, 'PATIENT_CHOICE_OPEN')))
+        .where(and(
+          eq(referrals.id, referralId),
+          eq(referrals.status, 'PATIENT_CHOICE_OPEN'),
+          actor.role === 'PLATFORM_ADMIN' ? undefined : eq(referrals.patientId, actor.patientId!),
+        ))
         .returning();
 
       if (updated.length === 0) {
@@ -1134,7 +1230,17 @@ export async function advanceClosedLoopStatus(
         .where(eq(referrals.id, referralId))
         .limit(1);
 
-      if (!existing) throw new Error('Referral not found.');
+      if (!existing) throw new ReferralAccessError(404, 'Referral not found.');
+      const canUpdate = actor.role === 'PLATFORM_ADMIN' ||
+        (nextStatus === 'CANCELLED'
+          ? actor.role === 'REFERRING_DOCTOR' && actor.doctorProfileId === existing.referringDoctorId
+          : actor.role === 'RECEIVING_DOCTOR' && actor.doctorProfileId != null && actor.doctorProfileId === existing.assignedDoctorId);
+      if (!canUpdate) throw new ReferralAccessError(403, 'This account cannot update the referral.');
+      const confirmed = ['ACCEPTED', 'PATIENT_SELECTED'].includes(existing.status);
+      const allowed = nextStatus === 'ATTENDED' ? confirmed :
+        nextStatus === 'CLOSED' ? confirmed || existing.status === 'ATTENDED' :
+          ['BROADCASTING', 'PATIENT_CHOICE_OPEN', 'ACCEPTED', 'PATIENT_SELECTED'].includes(existing.status);
+      if (!allowed) throw new ReferralAccessError(409, 'That status change is unavailable.');
 
       const patch: Partial<typeof referrals.$inferInsert> = {
         status: nextStatus,
@@ -1150,8 +1256,9 @@ export async function advanceClosedLoopStatus(
       const [row] = await tx
         .update(referrals)
         .set(patch)
-        .where(eq(referrals.id, referralId))
+        .where(and(eq(referrals.id, referralId), eq(referrals.status, existing.status)))
         .returning();
+      if (!row) throw new ReferralAccessError(409, 'This referral changed. Refresh and try again.');
 
       await tx.insert(referralEvents).values({
         referralId,
@@ -1176,16 +1283,17 @@ export async function advanceClosedLoopStatus(
         .limit(1);
 
       const notifList: (typeof notifications.$inferInsert)[] = [];
-      const msg =
-        nextStatus === 'ATTENDED'
-          ? `Patient checked in for ${row.referralCode}.`
+      const msg = nextStatus === 'ATTENDED'
+        ? `Patient checked in for ${row.referralCode}.`
+        : nextStatus === 'CANCELLED'
+          ? `Referral ${row.referralCode} was cancelled.`
           : `Referral ${row.referralCode} closed with specialist summary.`;
       if (refDoc?.userId) {
         notifList.push({
           userId: refDoc.userId,
           referralId: row.id,
           channel: 'IN_APP',
-          title: `Referral ${nextStatus === 'ATTENDED' ? 'Attended' : 'Closed'}`,
+          title: `Referral ${nextStatus === 'ATTENDED' ? 'Attended' : nextStatus === 'CANCELLED' ? 'Cancelled' : 'Closed'}`,
           body: msg,
         });
       }
@@ -1194,7 +1302,7 @@ export async function advanceClosedLoopStatus(
           userId: pat.userId,
           referralId: row.id,
           channel: 'IN_APP',
-          title: `Referral ${nextStatus === 'ATTENDED' ? 'Visit Recorded' : 'Completed'}`,
+          title: `Referral ${nextStatus === 'ATTENDED' ? 'Visit Recorded' : nextStatus === 'CANCELLED' ? 'Cancelled' : 'Completed'}`,
           body: msg,
         });
       }
@@ -1211,6 +1319,9 @@ export async function advanceClosedLoopStatus(
 
 export async function triggerPatientChoiceFallbackNow(referralId: string, actor: ActiveActor) {
   try {
+    if (actor.role !== 'PLATFORM_ADMIN' && (actor.role !== 'REFERRING_DOCTOR' || !actor.doctorProfileId)) {
+      throw new ReferralAccessError(403, 'This account cannot change the referral.');
+    }
     const updated = await db.transaction(async (tx) => {
       const rows = await tx
         .update(referrals)
@@ -1219,7 +1330,11 @@ export async function triggerPatientChoiceFallbackNow(referralId: string, actor:
           responseDeadlineAt: new Date(),
           updatedAt: new Date(),
         })
-        .where(and(eq(referrals.id, referralId), eq(referrals.status, 'BROADCASTING')))
+        .where(and(
+          eq(referrals.id, referralId),
+          eq(referrals.status, 'BROADCASTING'),
+          actor.role === 'PLATFORM_ADMIN' ? undefined : eq(referrals.referringDoctorId, actor.doctorProfileId!),
+        ))
         .returning();
 
       if (rows.length === 0) return null;
@@ -1321,6 +1436,7 @@ export async function getAdminVerifications() {
       .select({
         doctorId: doctorProfiles.id,
         fullName: userAccounts.fullName,
+        role: userAccounts.role,
         email: userAccounts.email,
         phone: userAccounts.phone,
         registrationNumber: doctorProfiles.registrationNumber,

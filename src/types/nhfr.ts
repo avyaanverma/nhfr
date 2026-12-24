@@ -29,13 +29,6 @@ export type OfferStatus =
   | 'EXPIRED_CLAIMED'
   | 'TIMED_OUT';
 
-export type DemoPersonaKey =
-  | 'dr_sharma'
-  | 'dr_patel'
-  | 'dr_nair'
-  | 'patient_aarav'
-  | 'nhfr_admin';
-
 export interface ActiveActor {
   userId: string;
   email: string;
@@ -43,8 +36,6 @@ export interface ActiveActor {
   role: UserRole;
   doctorProfileId?: string | null;
   patientId?: string | null;
-  personaKey?: DemoPersonaKey | null;
-  isFirebaseAuthenticated?: boolean;
 }
 
 export interface DirectoryDoctor {

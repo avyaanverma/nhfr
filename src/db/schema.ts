@@ -226,3 +226,20 @@ export const systemSettings = pgTable('system_settings', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
 });
+
+export const credentials = pgTable('account_credentials', {
+  userId: uuid('user_id').primaryKey().references(() => userAccounts.id, { onDelete: 'cascade' }),
+  passwordHash: text('password_hash').notNull(),
+});
+
+export const sessions = pgTable('account_sessions', {
+  tokenHash: text('token_hash').primaryKey(),
+  userId: uuid('user_id').notNull().references(() => userAccounts.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
+export const authLimits = pgTable('auth_limits', {
+  bucket: text('bucket').primaryKey(),
+  tries: integer('tries').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});

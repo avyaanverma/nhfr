@@ -1,37 +1,15 @@
-import { getOptionalIdToken } from './firebase.ts';
-import type { DemoPersonaKey } from '../types/nhfr.ts';
-
-let activeDemoPersona: DemoPersonaKey | null = (sessionStorage.getItem('nhfr.role') as DemoPersonaKey | null) ?? 'dr_sharma';
-
-export function getActiveDemoPersona(): DemoPersonaKey | null {
-  return activeDemoPersona;
-}
-
-export function setActiveDemoPersona(persona: DemoPersonaKey | null) {
-  if (persona) sessionStorage.setItem('nhfr.role', persona);
-  else sessionStorage.removeItem('nhfr.role');
-  activeDemoPersona = persona;
-}
-
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (activeDemoPersona) {
-    headers.set('X-NHFR-Demo-Persona', activeDemoPersona);
-  }
-  const token = await getOptionalIdToken();
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
   if (typeof options.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
   const res = await fetch(path, { ...options, headers });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && data?.reason === 'SESSION_REQUIRED') {
+  if (res.status === 401 && path !== '/api/v1/session' && path !== '/api/v1/signup' && !path.startsWith('/api/v1/public/')) {
     window.dispatchEvent(new Event('nhfr:session-required'));
   }
   if (!res.ok) {

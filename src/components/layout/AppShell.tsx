@@ -19,7 +19,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import type { ActiveActor, DemoPersonaKey, NotificationItem } from '../../types/nhfr.ts';
+import type { ActiveActor, NotificationItem, UserRole } from '../../types/nhfr.ts';
 
 export interface NavItem {
   id: string;
@@ -28,15 +28,7 @@ export interface NavItem {
   icon: typeof Activity;
 }
 
-export const PERSONA_OPTIONS: { key: DemoPersonaKey; label: string; sub: string; defaultPath: string }[] = [
-  { key: 'dr_sharma', label: 'Dr. Sharma (Referring)', sub: 'General Medicine · Bengaluru', defaultPath: '/doctor/dashboard' },
-  { key: 'dr_patel', label: 'Dr. Patel (Receiving #1)', sub: 'Cardiology · Manipal', defaultPath: '/provider/pool' },
-  { key: 'dr_nair', label: 'Dr. Nair (Receiving #2)', sub: 'Cardiology · Narayana', defaultPath: '/provider/pool' },
-  { key: 'patient_aarav', label: 'Patient (Aarav)', sub: 'Patient Portal · Bengaluru', defaultPath: '/patient/dashboard' },
-  { key: 'nhfr_admin', label: 'NHRF Admin', sub: 'Governance & Audit', defaultPath: '/admin/verification' },
-];
-
-export function getNavForRole(role: string): NavItem[] {
+export function getNavForRole(role: UserRole): NavItem[] {
   if (role === 'REFERRING_DOCTOR') {
     return [
       { id: 'doc-dash', label: 'Overview', path: '/doctor/dashboard', icon: Activity },
@@ -57,12 +49,18 @@ export function getNavForRole(role: string): NavItem[] {
       { id: 'pub-dir', label: 'Find specialists', path: '/directory', icon: Compass },
     ];
   }
-  return [
-    { id: 'adm-ver', label: 'Verification', path: '/admin/verification', icon: ShieldCheck },
-    { id: 'adm-rules', label: 'Broadcast rules', path: '/admin/rules', icon: Settings },
-    { id: 'adm-ana', label: 'Analytics & audit', path: '/admin/analytics', icon: BarChart3 },
-    { id: 'pub-dir', label: 'Directory', path: '/directory', icon: Building2 },
-  ];
+  const directory = { id: 'pub-dir', label: 'Directory', path: '/directory', icon: Building2 };
+  const verification = { id: 'adm-ver', label: 'Verification', path: '/admin/verification', icon: ShieldCheck };
+  if (role === 'PLATFORM_ADMIN') {
+    return [
+      verification,
+      { id: 'adm-rules', label: 'Broadcast rules', path: '/admin/rules', icon: Settings },
+      { id: 'adm-ana', label: 'Analytics & audit', path: '/admin/analytics', icon: BarChart3 },
+      directory,
+    ];
+  }
+  if (role === 'VERIFICATION_REVIEWER') return [verification, directory];
+  return [directory];
 }
 
 export function AppShell({
@@ -70,10 +68,7 @@ export function AppShell({
   currentPath,
   pageTitle,
   notifications,
-  activePersona,
-  firebaseUserEmail,
   onNavigate,
-  onSwitchPersona,
   onMarkAllRead,
   onSignOut,
   children,
@@ -82,10 +77,7 @@ export function AppShell({
   currentPath: string;
   pageTitle: string;
   notifications: NotificationItem[];
-  activePersona: DemoPersonaKey | null;
-  firebaseUserEmail: string | null;
   onNavigate: (path: string) => void;
-  onSwitchPersona: (persona: DemoPersonaKey) => void;
   onMarkAllRead: () => void;
   onSignOut: () => void;
   children: ReactNode;
@@ -190,16 +182,15 @@ export function AppShell({
               <p className="text-[12px] text-[#667570] truncate capitalize">
                 {actor.role.replace(/_/g, ' ').toLowerCase()}
               </p>
-              {firebaseUserEmail && (
-                <p className="text-[11px] text-[#0D5C54] truncate mt-1">
-                  {firebaseUserEmail}
-                </p>
-              )}
+              <p className="text-[11px] text-[#0D5C54] truncate mt-1" title={actor.email}>
+                {actor.email}
+              </p>
             </div>
           )}
           <button
             type="button"
             onClick={onSignOut}
+            aria-label="Sign out"
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-[13px] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816] transition-colors whitespace-nowrap"
           >
             <LogOut className="w-4 h-4 shrink-0" />
@@ -226,27 +217,6 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-2">
-              <label htmlFor="demo-role-switcher" className="hidden xl:inline text-[12px] text-[#667570] whitespace-nowrap">
-                Demo role
-              </label>
-              <select
-                id="demo-role-switcher"
-                value={activePersona ?? ''}
-                onChange={(e) => {
-                  const next = e.target.value as DemoPersonaKey;
-                  if (next) onSwitchPersona(next);
-                }}
-                className="h-9 px-3.5 rounded-full border border-[#CFDAD5] bg-white text-[12.5px] font-medium text-[#111816] focus:outline-none focus:ring-2 focus:ring-[#0D5C54]/25 focus:border-[#0D5C54] max-w-[205px]"
-              >
-                {PERSONA_OPTIONS.map((p) => (
-                  <option key={p.key} value={p.key}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <button
               type="button"
               onClick={() => setNotifOpen(true)}

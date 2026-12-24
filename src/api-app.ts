@@ -1,10 +1,10 @@
-import { installDemoSession } from './middleware/demo-session.ts';
 import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ensureSeedData } from './db/seed.ts';
-import { resolveActor, type AuthRequest } from './middleware/auth.ts';
+import { installAccounts, resolveActor, type AuthRequest } from './middleware/auth.ts';
 import {
+  ReferralAccessError,
   acceptReferralOfferAtomic,
   advanceClosedLoopStatus,
   createDoctorByAdmin,
@@ -59,7 +59,14 @@ export function createApiApp(): express.Express {
     res.json({ ok: true, service: 'nhfr-api' });
   });
 
-  installDemoSession(app);
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (req.method !== 'GET' && req.headers['sec-fetch-site'] === 'cross-site') {
+      res.sendStatus(403);
+      return;
+    }
+    next();
+  });
 
   // Ensure seeded data lazily on API calls (no eager startup pool.connect)
   app.use('/api/v1', async (_req, res, next) => {
@@ -71,6 +78,8 @@ export function createApiApp(): express.Express {
       res.status(503).json({ error: 'Database service initializing. Please retry.' });
     }
   });
+
+  installAccounts(app);
 
   // Public Endpoints (Zero Patient PII)
   app.get('/api/v1/public/stats', async (_req, res) => {
@@ -95,11 +104,11 @@ export function createApiApp(): express.Express {
   });
 
   // Signed Prescription File Endpoint (token verified, supports DB-inline & filesystem)
-  app.get('/api/v1/prescriptions/signed', async (req, res) => {
+  app.get('/api/v1/prescriptions/signed', resolveActor, async (req: AuthRequest, res) => {
     try {
       const token = typeof req.query['token'] === 'string' ? req.query['token'] : '';
       const payload = verifySignedPrescriptionToken(token);
-      if (!payload) {
+      if (!payload || payload.actorId !== req.actor?.userId) {
         res.status(403).json({ error: 'Invalid or expired prescription access link.' });
         return;
       }
@@ -111,7 +120,6 @@ export function createApiApp(): express.Express {
           return;
         }
         res.setHeader('Content-Type', inlineDoc.contentType);
-        res.setHeader('Cache-Control', 'private, max-age=300');
         res.send(inlineDoc.buffer);
         return;
       }
@@ -127,7 +135,6 @@ export function createApiApp(): express.Express {
       const contentType =
         ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
       res.setHeader('Content-Type', contentType);
-      res.setHeader('Cache-Control', 'private, max-age=300');
       res.send(fileBytes);
     } catch (err) {
       console.error('Prescription file read error:', err);
@@ -146,7 +153,7 @@ export function createApiApp(): express.Express {
         res.status(403).json({ error: 'Forbidden' });
         return;
       }
-      const list = await getPatientsList();
+      const list = await getPatientsList(req.actor);
       res.json({ patients: list });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to load patients' });
@@ -199,7 +206,7 @@ export function createApiApp(): express.Express {
       const created = await createReferralWithBroadcast(parsed.data, req.actor);
       res.status(201).json({ referral: created });
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to create referral' });
+      res.status(err instanceof ReferralAccessError ? err.status : 500).json({ error: err instanceof Error ? err.message : 'Failed to create referral' });
     }
   });
 
@@ -243,7 +250,7 @@ export function createApiApp(): express.Express {
       }
       res.json({ referral: updated });
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to simulate timeout' });
+      res.status(err instanceof ReferralAccessError ? err.status : 500).json({ error: err instanceof Error ? err.message : 'Failed to simulate timeout' });
     }
   });
 
@@ -269,7 +276,7 @@ export function createApiApp(): express.Express {
       }
       res.json({ referral: result.referral });
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to assign doctor' });
+      res.status(err instanceof ReferralAccessError ? err.status : 500).json({ error: err instanceof Error ? err.message : 'Failed to assign doctor' });
     }
   });
 
@@ -288,7 +295,7 @@ export function createApiApp(): express.Express {
       );
       res.json({ referral: updated });
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to update status' });
+      res.status(err instanceof ReferralAccessError ? err.status : 500).json({ error: err instanceof Error ? err.message : 'Failed to update status' });
     }
   });
 
@@ -342,7 +349,7 @@ export function createApiApp(): express.Express {
         prescriptionUrl: prescUrl?.status === 200 ? prescUrl.url : null,
       });
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to accept offer' });
+      res.status(err instanceof ReferralAccessError ? err.status : 500).json({ error: err instanceof Error ? err.message : 'Failed to accept offer' });
     }
   });
 
@@ -357,7 +364,7 @@ export function createApiApp(): express.Express {
       const result = await declineOffer(String(req.params['referralId']), reason, req.actor);
       res.json(result);
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to decline offer' });
+      res.status(err instanceof ReferralAccessError ? err.status : 500).json({ error: err instanceof Error ? err.message : 'Failed to decline offer' });
     }
   });
 
@@ -375,14 +382,18 @@ export function createApiApp(): express.Express {
       const result = await requestOfferInfo(String(req.params['referralId']), parsed.data.note, req.actor);
       res.json(result);
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to send info request' });
+      res.status(err instanceof ReferralAccessError ? err.status : 500).json({ error: err instanceof Error ? err.message : 'Failed to send info request' });
     }
   });
 
   // System Worker Tick
-  app.post('/api/v1/workers/escalation-tick', async (_req, res) => {
-    const result = await runEscalationTick();
-    res.json(result);
+  app.post('/api/v1/workers/escalation-tick', resolveActor, async (req: AuthRequest, res) => {
+    if (req.actor?.role !== 'PLATFORM_ADMIN') return void res.sendStatus(403);
+    try {
+      res.json(await runEscalationTick());
+    } catch {
+      res.status(500).json({ error: 'Failed to run escalation.' });
+    }
   });
 
   // Admin Portal Endpoints
@@ -459,7 +470,8 @@ export function createApiApp(): express.Express {
     }
   });
 
-  app.get('/api/v1/admin/settings', resolveActor, async (_req: AuthRequest, res) => {
+  app.get('/api/v1/admin/settings', resolveActor, async (req: AuthRequest, res) => {
+    if (req.actor?.role !== 'PLATFORM_ADMIN') return void res.sendStatus(403);
     try {
       const rules = await getSystemRules();
       res.json({ rules });

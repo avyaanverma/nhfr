@@ -109,6 +109,7 @@ export async function ensureLocalSchema(): Promise<void> {
       // PGlite has gen_random_uuid() built in; pgcrypto extension is not needed.
       const sanitizedSql = rawSql.replace(/CREATE EXTENSION IF NOT EXISTS\s+"?pgcrypto"?\s*;/gi, '');
       await client.exec(sanitizedSql);
+      await client.exec(await fs.readFile(path.join(path.dirname(migrationPath), '003_accounts.sql'), 'utf8'));
     })().catch((err) => {
       global._localSchemaPromise = undefined;
       throw err;
