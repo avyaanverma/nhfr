@@ -1,12 +1,16 @@
 # NHFR — National Healthcare Referral System
 
-Explore a sample referral from a referring doctor through provider acceptance and patient follow-up. Open `/auth/login` and choose a demo role.
+Explore a sample referral from a referring doctor through provider acceptance and patient follow-up. Open `/auth/login` and enter the demo code to choose a role.
 
-**Use fictional data only.** Visitors share demo roles, including admin. Never connect a clinical database or upload real records. The Vercel production demo persists shared records in Supabase Postgres. Anyone can select a demo role.
+**Use fictional data only.** Visitors share demo roles, including admin. Never connect a clinical database or upload real records. The Vercel production demo persists shared records in Supabase Postgres. Anyone with the code can select any demo role.
 
 ## Run locally
 
-Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open http://localhost:3000. PGlite initializes the local database on first use. Google sign-in is optional and requires Firebase environment variables.
+Use Node.js 24 and npm. Set `NHFR_DEMO_CODE` in the ignored root `.env` to 32 random bytes encoded as 64 lowercase hex characters (generate with `openssl rand -hex 32`). Set the same variable separately in each deployment before publishing. Missing or malformed values disable workspace access. Never use a VITE_ prefix.
+
+The shared access code protects the demo only. Browser sessions expire after eight hours. Sign out clears the browser cookie. Rotate the code and restart or redeploy to invalidate all sessions. Replace the shared gate and demo role selection with account-based authorization before any real use.
+
+Run `npm ci`, then `npm run dev` and open http://localhost:3000. PGlite initializes the local database on first use. Google sign-in is optional and requires Firebase environment variables.
 
 ## Repository layout
 

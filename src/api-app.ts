@@ -1,3 +1,4 @@
+import { installDemoSession } from './middleware/demo-session.ts';
 import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -57,6 +58,8 @@ export function createApiApp(): express.Express {
   app.get('/api/v1/health', (_req, res) => {
     res.json({ ok: true, service: 'nhfr-api' });
   });
+
+  installDemoSession(app);
 
   // Ensure seeded data lazily on API calls (no eager startup pool.connect)
   app.use('/api/v1', async (_req, res, next) => {

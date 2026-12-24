@@ -203,7 +203,7 @@ export function AppShell({
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-[13px] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816] transition-colors whitespace-nowrap"
           >
             <LogOut className="w-4 h-4 shrink-0" />
-            {!collapsed && <span>Exit workspace</span>}
+            {!collapsed && <span>Sign out</span>}
           </button>
         </div>
       </aside>

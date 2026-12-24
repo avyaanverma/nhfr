@@ -1,3 +1,4 @@
+import { DemoLogin } from './pages/DemoLogin.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { CheckCircle2 } from 'lucide-react';
@@ -55,6 +56,7 @@ function getPageTitle(path: string): string {
 
 export default function App() {
   const [path, setPath] = useState<string>(() => window.location.pathname || '/');
+  const [locked, setLocked] = useState(false);
   const [actor, setActor] = useState<ActiveActor | null>(null);
   const [actorError, setActorError] = useState<string | null>(null);
   const [activePersona, setPersonaState] = useState<DemoPersonaKey | null>(() =>
@@ -63,6 +65,16 @@ export default function App() {
   const [firebaseUserEmail, setFirebaseUserEmail] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const lock = () => {
+      setLocked(true);
+      setActor(null);
+      setNotifications([]);
+    };
+    window.addEventListener('nhfr:session-required', lock);
+    return () => window.removeEventListener('nhfr:session-required', lock);
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -101,24 +113,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!auth) { loadActorAndNotifs(); return; }
+    if (!auth) return;
     const unsub = onAuthStateChanged(auth, (user) => {
       setFirebaseUserEmail(user?.email ?? null);
-      loadActorAndNotifs();
     });
     return () => unsub();
-  }, [loadActorAndNotifs]);
+  }, []);
 
   useEffect(() => {
-    const isWorkspace =
-      path.startsWith('/doctor') ||
-      path.startsWith('/provider') ||
-      path.startsWith('/patient') ||
-      path.startsWith('/admin');
-    if (isWorkspace) {
+    if (path !== '/' && path !== '/directory' && !locked) {
       loadActorAndNotifs();
     }
-  }, [path, activePersona, loadActorAndNotifs]);
+  }, [path, activePersona, locked, loadActorAndNotifs]);
 
   const handleSelectPersona = (persona: DemoPersonaKey) => {
     setActiveDemoPersona(persona);
@@ -137,16 +143,27 @@ export default function App() {
   };
 
   const handleExitToLanding = async () => {
+    try {
+      await apiRequest('/api/v1/session', { method: 'DELETE' });
+    } catch {
+      showToast('Sign out failed. Please retry.');
+      return;
+    }
+    setActiveDemoPersona(null);
     if (auth?.currentUser) {
       await signOut(auth).catch(() => {});
     }
-    navigate('/');
+    window.location.replace('/');
   };
 
-  const isPublicRoute = path === '/' || path === '/directory' || path === '/auth/login';
+  if (path !== '/' && path !== '/directory' && locked) {
+    return <DemoLogin onSignedIn={() => {
+      setActorError(null);
+      setLocked(false);
+    }} />;
+  }
 
-  // Render Public Level 0 Routes (unless authenticated inside AppShell for /directory)
-  if (isPublicRoute && (!actor || path === '/' || path === '/auth/login')) {
+  if (path === '/' || (path === '/directory' && !actor) || (path === '/auth/login' && actor)) {
     return (
       <div className="min-h-screen bg-[#F5F7F6]">
         <PublicHeader

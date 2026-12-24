@@ -1,13 +1,15 @@
 import { getOptionalIdToken } from './firebase.ts';
 import type { DemoPersonaKey } from '../types/nhfr.ts';
 
-let activeDemoPersona: DemoPersonaKey | null = 'dr_sharma';
+let activeDemoPersona: DemoPersonaKey | null = (sessionStorage.getItem('nhfr.role') as DemoPersonaKey | null) ?? 'dr_sharma';
 
 export function getActiveDemoPersona(): DemoPersonaKey | null {
   return activeDemoPersona;
 }
 
 export function setActiveDemoPersona(persona: DemoPersonaKey | null) {
+  if (persona) sessionStorage.setItem('nhfr.role', persona);
+  else sessionStorage.removeItem('nhfr.role');
   activeDemoPersona = persona;
 }
 
@@ -29,6 +31,9 @@ export async function apiRequest<T>(
 
   const res = await fetch(path, { ...options, headers });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && data?.reason === 'SESSION_REQUIRED') {
+    window.dispatchEvent(new Event('nhfr:session-required'));
+  }
   if (!res.ok) {
     const err = new Error((data as { error?: string; reason?: string }).error || (data as { reason?: string }).reason || 'Request failed') as Error & {
       status?: number;
