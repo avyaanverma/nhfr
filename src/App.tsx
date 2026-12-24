@@ -35,8 +35,9 @@ import type { ActiveActor, DemoPersonaKey, NotificationItem, UserRole } from './
 
 function getPageTitle(path: string): string {
   if (path === '/doctor/dashboard') return 'Referring Doctor Overview';
-  if (path === '/doctor/referrals/new') return 'New Broadcast Referral';
-  if (path.startsWith('/doctor/referrals/')) return 'Live Broadcast Tracking Room';
+  if (path === '/doctor/referrals/new' || path === '/provider/referrals/new') return 'New Broadcast Referral';
+  if (path.startsWith('/doctor/referrals/') || path.startsWith('/provider/referrals/')) return 'Live Broadcast Tracking Room';
+  if (path === '/provider/sent') return 'Sent referrals';
   if (path === '/provider/pool') return 'Live Incoming Referral Pool';
   if (path === '/provider/assigned') return 'Assigned Cases';
   if (path.startsWith('/provider/cases/')) return 'Unlocked Clinical Workspace';
@@ -58,7 +59,7 @@ function canOpenWorkspace(path: string, role: UserRole) {
     case 'REFERRING_DOCTOR':
       return path === '/doctor/dashboard' || /^\/doctor\/referrals\/[^/]+$/.test(path);
     case 'RECEIVING_DOCTOR':
-      return path === '/provider/pool' || path === '/provider/assigned' || /^\/provider\/cases\/[^/]+$/.test(path);
+      return path === '/provider/pool' || path === '/provider/assigned' || path === '/provider/sent' || /^\/provider\/(cases|referrals)\/[^/]+$/.test(path);
     case 'PATIENT':
       return path === '/patient/dashboard' || /^\/patient\/referrals\/[^/]+(?:\/choose)?$/.test(path);
     case 'PLATFORM_ADMIN':
@@ -86,6 +87,7 @@ function getStoredRole(): DemoPersonaKey | null {
 
 export default function App() {
   const [path, setPath] = useState<string>(() => window.location.pathname || '/');
+  const [referralPatientId, setReferralPatientId] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState(getStoredRole);
   const [loadedRole, setLoadedRole] = useState<{ persona: DemoPersonaKey; actor: ActiveActor } | null>(null);
   const [actorError, setActorError] = useState<string | null>(null);
@@ -107,12 +109,16 @@ export default function App() {
       if (replace) window.history.replaceState({}, '', nextPath);
       else window.history.pushState({}, '', nextPath);
     }
+    setReferralPatientId(null);
     setPath(nextPath);
     window.scrollTo({ top: 0 });
   }, []);
 
   useEffect(() => {
-    const onPop = () => setPath(window.location.pathname || '/');
+    const onPop = () => {
+      setReferralPatientId(null);
+      setPath(window.location.pathname || '/');
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -234,17 +240,26 @@ export default function App() {
   const renderWorkspaceContent = () => {
     if (workspacePath === '/directory') return <PublicDirectoryPage />;
 
-    // Level 1: Referring Doctor
-    if (workspacePath === '/doctor/dashboard') return <DoctorDashboardPage onNavigate={navigate} />;
-    if (workspacePath === '/doctor/referrals/new') {
-      return <NewReferralPage onNavigate={navigate} onToast={showToast} />;
+    const doctorWorkspace = workspacePath.startsWith('/provider/') ? '/provider' : '/doctor';
+    if (workspacePath === '/doctor/dashboard' || workspacePath === '/provider/sent') {
+      return <DoctorDashboardPage workspace={doctorWorkspace} onNavigate={navigate} />;
     }
-    if (workspacePath.startsWith('/doctor/referrals/')) {
-      const id = workspacePath.replace('/doctor/referrals/', '');
-      return <LiveBroadcastRoomPage referralId={id} onNavigate={navigate} onToast={showToast} />;
+    if (workspacePath === `${doctorWorkspace}/referrals/new`) {
+      return (
+        <NewReferralPage
+          workspace={doctorWorkspace}
+          doctorId={actor.doctorProfileId}
+          initialPatientId={referralPatientId}
+          onNavigate={navigate}
+          onToast={showToast}
+        />
+      );
+    }
+    if (workspacePath.startsWith(`${doctorWorkspace}/referrals/`)) {
+      const id = workspacePath.slice(`${doctorWorkspace}/referrals/`.length);
+      return <LiveBroadcastRoomPage key={id} referralId={id} workspace={doctorWorkspace} onNavigate={navigate} onToast={showToast} />;
     }
 
-    // Level 2: Receiving Doctor / Hospital
     if (workspacePath === '/provider/pool') {
       return <ProviderPoolPage onNavigate={navigate} onToast={showToast} />;
     }
@@ -253,7 +268,17 @@ export default function App() {
     }
     if (workspacePath.startsWith('/provider/cases/')) {
       const id = workspacePath.replace('/provider/cases/', '');
-      return <ProviderCaseDetailPage referralId={id} onNavigate={navigate} onToast={showToast} />;
+      return (
+        <ProviderCaseDetailPage
+          referralId={id}
+          onNavigate={navigate}
+          onToast={showToast}
+          onReferPatient={(patientId) => {
+            navigate('/provider/referrals/new');
+            setReferralPatientId(patientId);
+          }}
+        />
+      );
     }
 
     // Level 3: Patient Portal

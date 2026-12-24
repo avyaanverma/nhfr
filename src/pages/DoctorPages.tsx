@@ -38,16 +38,20 @@ interface PatientRecord {
   abhaId: string | null;
 }
 
+type ReferralWorkspace = '/doctor' | '/provider';
+
 export function DoctorDashboardPage({
   onNavigate,
+  workspace = '/doctor',
 }: {
   onNavigate: (path: string) => void;
+  workspace?: ReferralWorkspace;
 }) {
   const [referrals, setReferrals] = useState<ReferralSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadReferrals = () => {
-    apiRequest<{ referrals: ReferralSummary[] }>('/api/v1/referrals')
+    apiRequest<{ referrals: ReferralSummary[] }>('/api/v1/referrals?direction=sent')
       .then((res) => setReferrals(res.referrals))
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -79,7 +83,7 @@ export function DoctorDashboardPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
-            Referring clinician console
+            {workspace === '/doctor' ? 'Referring clinician console' : 'Sent referrals'}
           </h2>
           <p className="text-[15px] text-[#43524E] mt-1.5">
             Track live broadcast pools, specialist confirmations, and closed-loop patient outcomes.
@@ -87,11 +91,11 @@ export function DoctorDashboardPage({
         </div>
         <button
           type="button"
-          onClick={() => onNavigate('/doctor/referrals/new')}
+          onClick={() => onNavigate(`${workspace}/referrals/new`)}
           className="ts-button gap-2"
         >
           <Plus className="w-4 h-4" />
-          <span>New referral</span>
+          <span>Refer patient</span>
         </button>
       </div>
 
@@ -142,7 +146,7 @@ export function DoctorDashboardPage({
               <p className="text-[15px] text-[#43524E]">No referrals initiated yet.</p>
               <button
                 type="button"
-                onClick={() => onNavigate('/doctor/referrals/new')}
+                onClick={() => onNavigate(`${workspace}/referrals/new`)}
                 className="ts-button !min-block-size-[2.5rem] !text-[13.5px]"
               >
                 <span>Create first referral</span>
@@ -215,7 +219,7 @@ export function DoctorDashboardPage({
                       <td className="py-4 px-5 text-right">
                         <button
                           type="button"
-                          onClick={() => onNavigate(`/doctor/referrals/${r.id}`)}
+                          onClick={() => onNavigate(`${workspace}/referrals/${r.id}`)}
                           className="ts-button-ghost !min-block-size-[2.1rem] !py-1 !px-3.5 !text-[12.5px]"
                         >
                           Open room
@@ -236,15 +240,21 @@ export function DoctorDashboardPage({
 export function NewReferralPage({
   onNavigate,
   onToast,
+  workspace = '/doctor',
+  doctorId,
+  initialPatientId,
 }: {
+  workspace?: ReferralWorkspace;
+  doctorId?: string | null;
+  initialPatientId?: string | null;
   onNavigate: (path: string) => void;
   onToast: (msg: string) => void;
 }) {
   const [patients, setPatients] = useState<PatientRecord[]>([]);
   const [doctors, setDoctors] = useState<DirectoryDoctor[]>([]);
-  const [patientMode, setPatientMode] = useState<'existing' | 'id' | 'new'>('id');
+  const [patientMode, setPatientMode] = useState<'existing' | 'id' | 'new'>(initialPatientId ? 'existing' : 'id');
   const [sharedPatientId, setSharedPatientId] = useState('');
-  const [selectedPatientId, setSelectedPatientId] = useState('');
+  const [selectedPatientId, setSelectedPatientId] = useState(initialPatientId ?? '');
   const [newPatient, setNewPatient] = useState({
     fullName: '',
     age: 42,
@@ -281,13 +291,13 @@ export function NewReferralPage({
     apiRequest<{ patients: PatientRecord[] }>('/api/v1/patients')
       .then((res) => {
         setPatients(res.patients);
-        if (res.patients[0]) setSelectedPatientId(res.patients[0].id);
+        setSelectedPatientId((selected) => selected || res.patients[0]?.id || '');
       })
       .catch(() => {});
     apiRequest<{ doctors: DirectoryDoctor[] }>('/api/v1/public/directory')
-      .then((res) => setDoctors(res.doctors))
+      .then((res) => setDoctors(res.doctors.filter((doctor) => doctor.id !== doctorId)))
       .catch(() => {});
-  }, []);
+  }, [doctorId]);
 
   const handleFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -349,7 +359,7 @@ export function NewReferralPage({
           ? `Emergency bypass logged (${res.referral.referralCode}). Proceed with immediate handover.`
           : `Referral ${res.referral.referralCode} broadcast to ${res.referral.totalNotifiedCount} verified specialists.`,
       );
-      onNavigate(`/doctor/referrals/${res.referral.id}`);
+      onNavigate(`${workspace}/referrals/${res.referral.id}`);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to submit referral.');
     } finally {
@@ -362,7 +372,7 @@ export function NewReferralPage({
       <div className="flex items-start gap-4">
         <button
           type="button"
-          onClick={() => onNavigate('/doctor/dashboard')}
+          onClick={() => onNavigate(workspace === '/doctor' ? '/doctor/dashboard' : '/provider/sent')}
           className="mt-1 p-2 rounded-full border border-[#CFDAD5] bg-white text-[#43524E] hover:text-[#111816] hover:bg-[#EBF1EE] transition-colors"
           aria-label="Back to dashboard"
         >
@@ -870,7 +880,7 @@ export function NewReferralPage({
         <div className="pt-4 flex items-center justify-end gap-3">
           <button
             type="button"
-            onClick={() => onNavigate('/doctor/dashboard')}
+            onClick={() => onNavigate(workspace === '/doctor' ? '/doctor/dashboard' : '/provider/sent')}
             className="ts-button-ghost"
           >
             Cancel
@@ -893,8 +903,10 @@ export function LiveBroadcastRoomPage({
   referralId,
   onNavigate,
   onToast,
+  workspace = '/doctor',
 }: {
   referralId: string;
+  workspace?: ReferralWorkspace;
   onNavigate: (path: string) => void;
   onToast: (msg: string) => void;
 }) {
@@ -951,7 +963,7 @@ export function LiveBroadcastRoomPage({
         <div className="flex items-start gap-3.5">
           <button
             type="button"
-            onClick={() => onNavigate('/doctor/dashboard')}
+            onClick={() => onNavigate(workspace === '/doctor' ? '/doctor/dashboard' : '/provider/sent')}
             className="mt-1 p-2 rounded-full border border-[#CFDAD5] bg-white text-[#43524E] hover:text-[#111816]"
             aria-label="Back to dashboard"
           >

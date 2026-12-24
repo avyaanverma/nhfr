@@ -7,6 +7,7 @@ import {
   Lock,
   MessageSquare,
   Phone,
+  Plus,
   Stethoscope,
   UserCheck,
   XCircle,
@@ -152,6 +153,15 @@ export function ProviderPoolPage({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('/provider/referrals/new')}
+            className="ts-button gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Refer patient</span>
+          </button>
 
           <button
             type="button"
@@ -370,13 +380,23 @@ export function ProviderAssignedPage({
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
-          Assigned cases
-        </h2>
-        <p className="text-[14.5px] text-[#43524E] mt-1.5">
-          Unlocked clinical records for referrals you claimed or were chosen for directly.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+            Assigned cases
+          </h2>
+          <p className="text-[14.5px] text-[#43524E] mt-1.5">
+            Unlocked clinical records for referrals you claimed or were chosen for directly.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('/provider/referrals/new')}
+          className="ts-button gap-2"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Refer patient</span>
+        </button>
       </div>
 
       {loading ? (
@@ -433,8 +453,10 @@ export function ProviderCaseDetailPage({
   referralId,
   onNavigate,
   onToast,
+  onReferPatient,
 }: {
   referralId: string;
+  onReferPatient: (patientId: string) => void;
   onNavigate: (path: string) => void;
   onToast: (msg: string) => void;
 }) {
@@ -530,7 +552,17 @@ export function ProviderCaseDetailPage({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {referral.piiUnlocked && (
+            <button
+              type="button"
+              onClick={() => onReferPatient(referral.patient.id)}
+              className="ts-button-ghost gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Refer patient</span>
+            </button>
+          )}
           {(referral.status === 'ACCEPTED' || referral.status === 'PATIENT_SELECTED') && (
             <button
               type="button"

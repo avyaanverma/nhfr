@@ -40,7 +40,7 @@ export function getNavForRole(role: UserRole): NavItem[] {
   if (role === 'REFERRING_DOCTOR') {
     return [
       { id: 'doc-dash', label: 'Overview', path: '/doctor/dashboard', icon: Activity },
-      { id: 'doc-new', label: 'New referral', path: '/doctor/referrals/new', icon: PlusCircle },
+      { id: 'doc-new', label: 'Refer patient', path: '/doctor/referrals/new', icon: PlusCircle },
       { id: 'pub-dir', label: 'Directory', path: '/directory', icon: Building2 },
     ];
   }
@@ -48,6 +48,8 @@ export function getNavForRole(role: UserRole): NavItem[] {
     return [
       { id: 'prov-pool', label: 'Incoming pool', path: '/provider/pool', icon: Inbox },
       { id: 'prov-assigned', label: 'Assigned cases', path: '/provider/assigned', icon: ClipboardList },
+      { id: 'prov-sent', label: 'Sent referrals', path: '/provider/sent', icon: Activity },
+      { id: 'prov-new', label: 'Refer patient', path: '/provider/referrals/new', icon: PlusCircle },
       { id: 'pub-dir', label: 'Directory', path: '/directory', icon: Building2 },
     ];
   }
@@ -331,7 +333,9 @@ export function AppShell({
                           } else if (actor.role === 'PATIENT') {
                             onNavigate(`/patient/referrals/${n.referralId}`);
                           } else if (actor.role === 'RECEIVING_DOCTOR') {
-                            onNavigate('/provider/pool');
+                            if (n.sentByMe) onNavigate(`/provider/referrals/${n.referralId}`);
+                            else if (n.assignedToMe) onNavigate(`/provider/cases/${n.referralId}`);
+                            else onNavigate('/provider/pool');
                           } else if (actor.role === 'PLATFORM_ADMIN') {
                             onNavigate('/admin/referrals');
                           }

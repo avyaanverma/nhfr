@@ -1123,7 +1123,9 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
     }
   };
 
-  const eligibleDoctors = doctors.filter((doctor) => doctor.id !== assignTarget?.assignedDoctor?.id);
+  const eligibleDoctors = doctors.filter((doctor) =>
+    doctor.id !== assignTarget?.assignedDoctor?.id && doctor.id !== assignTarget?.referringDoctor.id,
+  );
   const overdueEmergency = referrals.filter(
     (r) => r.isOverdueForAdminAlert && r.urgency === 'EMERGENCY',
   ).length;

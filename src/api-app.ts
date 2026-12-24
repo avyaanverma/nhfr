@@ -9,6 +9,7 @@ import {
   acceptReferralOfferAtomic,
   advanceClosedLoopStatus,
   adminAssignDoctor,
+  canRefer,
   canReadPrescription,
   createDoctorByAdmin,
   createReferralWithBroadcast,
@@ -154,7 +155,7 @@ export function createApiApp(): express.Express {
 
   app.get('/api/v1/patients', resolveActor, async (req: AuthRequest, res) => {
     try {
-      if (req.actor?.role !== 'REFERRING_DOCTOR' && req.actor?.role !== 'PLATFORM_ADMIN') {
+      if (req.actor?.role !== 'PLATFORM_ADMIN' && !canRefer(req.actor)) {
         res.status(403).json({ error: 'Forbidden' });
         return;
       }
@@ -188,7 +189,7 @@ export function createApiApp(): express.Express {
   app.get('/api/v1/referrals', resolveActor, async (req: AuthRequest, res) => {
     try {
       await runEscalationTick();
-      const list = await getReferralsForActor(req.actor!);
+      const list = await getReferralsForActor(req.actor!, req.query.direction === 'sent');
       res.json({ referrals: list });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to fetch referrals' });
@@ -197,8 +198,8 @@ export function createApiApp(): express.Express {
 
   app.post('/api/v1/referrals', resolveActor, async (req: AuthRequest, res) => {
     try {
-      if (req.actor?.role !== 'REFERRING_DOCTOR') {
-        res.status(403).json({ error: 'Only verified referring doctors can create referrals.' });
+      if (!canRefer(req.actor)) {
+        res.status(403).json({ error: 'Only verified doctors can create referrals.' });
         return;
       }
       const parsed = createReferralSchema.safeParse(req.body);
@@ -244,7 +245,7 @@ export function createApiApp(): express.Express {
 
   app.post('/api/v1/referrals/:id/simulate-timeout', resolveActor, async (req: AuthRequest, res) => {
     try {
-      if (req.actor?.role !== 'REFERRING_DOCTOR' && req.actor?.role !== 'PLATFORM_ADMIN') {
+      if (req.actor?.role !== 'PLATFORM_ADMIN' && !canRefer(req.actor)) {
         res.status(403).json({ error: 'Forbidden' });
         return;
       }

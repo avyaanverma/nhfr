@@ -75,7 +75,7 @@ test('email accounts, approval, role boundaries and revocation', async t => {
     await call('admin/verifications', 200, adminCookie, { doctorId, action: 'VERIFY' }, 'PATCH');
     const cookie = getCookie(await call('session', 200, '', creds));
     assert.equal((await (await call('me', 200, cookie)).json()).actor.role, role);
-    await call('patients', role === 'REFERRING_DOCTOR' ? 200 : 403, cookie);
+    await call('patients', 200, cookie);
     await call('provider/pool', role === 'RECEIVING_DOCTOR' ? 200 : 403, cookie);
     await call('admin/settings', 403, cookie);
     await call('admin/verifications', 200, adminCookie, { doctorId, action: 'SUSPEND' }, 'PATCH');

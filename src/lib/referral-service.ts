@@ -164,19 +164,28 @@ export async function getPublicNetworkStats() {
   }
 }
 
+export function canRefer(actor?: ActiveActor): actor is ActiveActor & { doctorProfileId: string } {
+  return !!actor?.doctorProfileId &&
+    (actor.role === 'REFERRING_DOCTOR' || actor.role === 'RECEIVING_DOCTOR');
+}
+
+function hasPatientRelationship(doctorId: string) {
+  return exists(db.select({ id: referrals.id }).from(referrals).where(and(
+    eq(referrals.patientId, patients.id),
+    or(eq(referrals.referringDoctorId, doctorId), eq(referrals.assignedDoctorId, doctorId)),
+  )));
+}
+
 export async function getPatientsList(actor: ActiveActor) {
   try {
     if (actor.role === 'PLATFORM_ADMIN') {
       return await db.select().from(patients).orderBy(desc(patients.createdAt));
     }
-    if (actor.role !== 'REFERRING_DOCTOR' || !actor.doctorProfileId) return [];
+    if (!canRefer(actor)) return [];
     return await db
       .select()
       .from(patients)
-      .where(exists(db.select({ id: referrals.id }).from(referrals).where(and(
-        eq(referrals.patientId, patients.id),
-        eq(referrals.referringDoctorId, actor.doctorProfileId),
-      ))))
+      .where(hasPatientRelationship(actor.doctorProfileId))
       .orderBy(desc(patients.createdAt));
   } catch (error) {
     return sanitizeError('getPatientsList', error);
@@ -288,13 +297,13 @@ async function buildReferralSummary(
   };
 }
 
-export async function getReferralsForActor(actor: ActiveActor): Promise<ReferralSummary[]> {
+export async function getReferralsForActor(actor: ActiveActor, sent = false): Promise<ReferralSummary[]> {
   try {
     let rows: (typeof referrals.$inferSelect)[] = [];
 
     if (actor.role === 'PLATFORM_ADMIN') {
       rows = await db.select().from(referrals).orderBy(desc(referrals.createdAt)).limit(50);
-    } else if (actor.role === 'REFERRING_DOCTOR' && actor.doctorProfileId) {
+    } else if (canRefer(actor) && (sent || actor.role === 'REFERRING_DOCTOR')) {
       rows = await db
         .select()
         .from(referrals)
@@ -538,8 +547,8 @@ export async function createReferralWithBroadcast(
   actor: ActiveActor,
 ) {
   try {
-    if (!actor.doctorProfileId) {
-      throw new Error('Referring doctor profile is required.');
+    if (!canRefer(actor)) {
+      throw new ReferralAccessError(403, 'A verified doctor profile is required.');
     }
 
     const rules = await getSystemRules();
@@ -553,10 +562,7 @@ export async function createReferralWithBroadcast(
           eq(patients.id, resolvedPatientId),
           or(
             isNotNull(patients.userId),
-            exists(db.select({ id: referrals.id }).from(referrals).where(and(
-              eq(referrals.patientId, patients.id),
-              eq(referrals.referringDoctorId, actor.doctorProfileId),
-            ))),
+            hasPatientRelationship(actor.doctorProfileId),
           ),
         ))
         .limit(1);
@@ -1171,6 +1177,7 @@ export async function patientSelectDoctor(
         .where(and(
           eq(referrals.id, referralId),
           eq(referrals.status, 'PATIENT_CHOICE_OPEN'),
+          ne(referrals.referringDoctorId, chosenDoctorId),
           actor.role === 'PLATFORM_ADMIN' ? undefined : eq(referrals.patientId, actor.patientId!),
         ))
         .returning();
@@ -1242,7 +1249,7 @@ export async function advanceClosedLoopStatus(
       if (!existing) throw new ReferralAccessError(404, 'Referral not found.');
       const canUpdate = actor.role === 'PLATFORM_ADMIN' ||
         (nextStatus === 'CANCELLED'
-          ? actor.role === 'REFERRING_DOCTOR' && actor.doctorProfileId === existing.referringDoctorId
+          ? canRefer(actor) && actor.doctorProfileId === existing.referringDoctorId
           : actor.role === 'RECEIVING_DOCTOR' && actor.doctorProfileId != null && actor.doctorProfileId === existing.assignedDoctorId);
       if (!canUpdate) throw new ReferralAccessError(403, 'This account cannot update the referral.');
       const confirmed = ['ACCEPTED', 'PATIENT_SELECTED'].includes(existing.status);
@@ -1273,7 +1280,7 @@ export async function advanceClosedLoopStatus(
         referralId,
         actorId: actor.userId,
         actorRole: actor.role,
-        eventType: nextStatus === 'ATTENDED' ? 'ATTENDED' : 'CLOSED',
+        eventType: nextStatus,
         metadata: {
           status: nextStatus,
           closureSummary: patch.closureSummary ?? null,
@@ -1328,7 +1335,7 @@ export async function advanceClosedLoopStatus(
 
 export async function triggerPatientChoiceFallbackNow(referralId: string, actor: ActiveActor) {
   try {
-    if (actor.role !== 'PLATFORM_ADMIN' && (actor.role !== 'REFERRING_DOCTOR' || !actor.doctorProfileId)) {
+    if (actor.role !== 'PLATFORM_ADMIN' && !canRefer(actor)) {
       throw new ReferralAccessError(403, 'This account cannot change the referral.');
     }
     const updated = await db.transaction(async (tx) => {
@@ -1588,6 +1595,9 @@ export async function adminAssignDoctor(
         .for('update');
 
       if (!existing) throw new ReferralAccessError(404, 'Referral not found.');
+      if (existing.referringDoctorId === chosenDoctorId) {
+        throw new ReferralAccessError(409, 'Select a doctor other than the referring doctor.');
+      }
       if (nonAssignableStatuses.includes(existing.status)) {
         throw new ReferralAccessError(409, 'Attended, closed or cancelled referrals cannot be reassigned.');
       }
@@ -2040,14 +2050,17 @@ export async function updateComplaintCase(
 export async function getNotificationsForActor(actor: ActiveActor) {
   try {
     const rows = await db
-      .select()
+      .select({ item: notifications, senderId: referrals.referringDoctorId, assignedId: referrals.assignedDoctorId })
       .from(notifications)
+      .leftJoin(referrals, eq(notifications.referralId, referrals.id))
       .where(eq(notifications.userId, actor.userId))
       .orderBy(desc(notifications.createdAt))
       .limit(25);
-    return rows.map((n) => ({
-      ...n,
-      createdAt: n.createdAt.toISOString(),
+    return rows.map(({ item, senderId, assignedId }) => ({
+      ...item,
+      sentByMe: !!actor.doctorProfileId && senderId === actor.doctorProfileId,
+      assignedToMe: !!actor.doctorProfileId && assignedId === actor.doctorProfileId,
+      createdAt: item.createdAt.toISOString(),
     }));
   } catch (error) {
     return sanitizeError('getNotificationsForActor', error);

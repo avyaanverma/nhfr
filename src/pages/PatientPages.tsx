@@ -370,6 +370,7 @@ export function PatientChooseDoctorPage({
   }, [referralId]);
 
   const filteredDoctors = doctors.filter((d) => {
+    if (d.id === referral?.referringDoctor.id) return false;
     if (referral && d.specialty !== referral.specialty && !search.trim()) {
       return false;
     }

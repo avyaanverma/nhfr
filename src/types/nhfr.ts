@@ -156,6 +156,8 @@ export interface ProviderOfferItem {
 }
 
 export interface NotificationItem {
+  sentByMe: boolean;
+  assignedToMe: boolean;
   id: string;
   userId: string;
   referralId: string | null;

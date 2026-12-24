@@ -72,4 +72,37 @@ test('password-free demo, alert thresholds, assignment and reassignment', async 
   assert.equal((await fetch(image)).status, 403);
   const count = await db.query<{ n: number }>("SELECT count(*)::int AS n FROM nhfr_demo.referral_events WHERE event_type='ADMIN_MANUAL_ASSIGNED'");
   assert.equal(count.rows[0].n, 2);
+
+  // Refer an unlinked patient onward, preserving the receiving doctor's identity.
+  const patientId = assignment.referral.patient.id;
+  await db.query('UPDATE nhfr_demo.patients SET user_id = NULL WHERE id = $1', [patientId]);
+  const hasId = (items: {id:string}[], target: string) => items.some(item => item.id === target);
+  assert.ok(hasId((await call('patients', 'dr_nair')).patients, patientId));
+  assert.ok(!hasId((await call('patients', 'dr_patel')).patients, patientId));
+  const body = {
+    patientId, consentGiven: true, specialty: 'Cardiology', urgency: 'ROUTINE',
+    triageSummary: 'Fictional test case', clinicalNotes: 'Demo referral to another clinician',
+    targetCity: 'Bengaluru', broadcastMode: 'MANUAL_POOL', manualDoctorIds: [nair, patel],
+  };
+  await call('referrals', 'patient_aarav', 403, body);
+  await call('referrals', 'nhfr_admin', 403, body);
+  await call('referrals', 'dr_patel', 404, body);
+  await call('referrals', 'dr_nair', 400, { ...body, consentGiven: false });
+  for (const [persona, doctorId] of [['dr_sharma', sharma], ['dr_nair', nair]]) {
+    const { referral } = await call('referrals', persona, 201, body);
+    assert.equal(referral.referringDoctor.id, doctorId);
+    assert.ok(hasId((await call('referrals?direction=sent', persona)).referrals, referral.id));
+    if (persona === 'dr_nair') {
+      assert.equal(referral.totalNotifiedCount, 1);
+      assert.ok(!hasId((await call('referrals', persona)).referrals, referral.id));
+      assert.ok(hasId((await call('referrals', persona)).referrals, id));
+      assert.ok(!hasId((await call('referrals?direction=sent', 'dr_patel')).referrals, referral.id));
+      await call('admin/referrals/' + referral.id + '/assign', 'nhfr_admin', 409, {doctorId: nair});
+      await call('offers/' + referral.id + '/accept', 'dr_patel', 200, {});
+      const { notifications } = await call('notifications', persona);
+      assert.ok(notifications.some((n: { referralId: string; sentByMe: boolean }) => n.referralId === referral.id && n.sentByMe));
+      const { referral: tracked } = await call('referrals/' + referral.id, persona);
+      assert.equal(tracked.assignedDoctor.id, patel);
+    }
+  }
 });
