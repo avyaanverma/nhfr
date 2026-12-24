@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
+  Clock,
   FileText,
+  RefreshCw,
   Save,
   ShieldAlert,
   ShieldCheck,
+  UserCheck,
   UserPlus,
   X,
   XCircle,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
-import type { ReferralEventItem, SystemRules } from '../types/nhfr.ts';
+import type { DirectoryDoctor, ReferralEventItem, ReferralSummary, SystemRules } from '../types/nhfr.ts';
 
 interface VerificationRow {
   role: string;
@@ -1004,6 +1008,446 @@ export function AdminAnalyticsPage({ onToast }: { onToast: (msg: string) => void
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+interface AdminReferralRow extends ReferralSummary {
+  slaThresholdMinutes: number;
+  elapsedMinutes: number;
+  isUnassignedActive: boolean;
+  isOverdueForAdminAlert: boolean;
+}
+
+function formatElapsed(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`;
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+}
+
+export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void }) {
+  const [referrals, setReferrals] = useState<AdminReferralRow[]>([]);
+  const [doctors, setDoctors] = useState<DirectoryDoctor[]>([]);
+  const [doctorListError, setDoctorListError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'ALL' | 'OVERDUE' | 'UNASSIGNED' | 'ASSIGNED'>('ALL');
+  const [loading, setLoading] = useState(true);
+  const [checking, setChecking] = useState(false);
+  const [assignTarget, setAssignTarget] = useState<AdminReferralRow | null>(null);
+  const [selectedDoctorId, setSelectedDoctorId] = useState('');
+  const [assignNote, setAssignNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
+
+  const loadReferrals = async (showAlertToast = false) => {
+    setChecking(true);
+    try {
+      const res = await apiRequest<{ referrals: AdminReferralRow[]; adminAlertsSent: number }>(
+        '/api/v1/admin/referrals',
+      );
+      setReferrals(res.referrals);
+      if (showAlertToast) {
+        if (res.adminAlertsSent > 0) {
+          onToast(`Sent ${res.adminAlertsSent} new unaccepted referral alert(s) to admins.`);
+        } else {
+          onToast('Queue refreshed. No new overdue alerts.');
+        }
+      }
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Failed to load referrals.');
+    } finally {
+      setLoading(false);
+      setChecking(false);
+    }
+  };
+
+  const loadDoctors = () => {
+    setDoctorListError(null);
+    apiRequest<{ doctors: DirectoryDoctor[] }>('/api/v1/admin/referrals/doctors')
+      .then((res) => setDoctors(res.doctors))
+      .catch(() => setDoctorListError('Could not load eligible doctors.'));
+  };
+
+  useEffect(() => {
+    loadReferrals();
+    loadDoctors();
+  }, []);
+
+  useEffect(() => {
+    if (!assignTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        setAssignTarget(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [assignTarget, submitting]);
+
+  const openAssignModal = (row: AdminReferralRow) => {
+    setAssignError(null);
+    setAssignNote('');
+    setSelectedDoctorId('');
+    setAssignTarget(row);
+  };
+
+  const handleAssignSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assignTarget) return;
+    if (!selectedDoctorId) {
+      setAssignError('Please select a verified doctor.');
+      return;
+    }
+    setSubmitting(true);
+    setAssignError(null);
+    try {
+      const res = await apiRequest<{ referral: ReferralSummary }>(
+        `/api/v1/admin/referrals/${assignTarget.id}/assign`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            doctorId: selectedDoctorId,
+            note: assignNote.trim(),
+          }),
+        },
+      );
+      setAssignTarget(null);
+      onToast(
+        `${res.referral.referralCode} assigned to ${res.referral.assignedDoctor?.fullName ?? 'selected doctor'}.`,
+      );
+      await loadReferrals();
+    } catch (err) {
+      setAssignError(err instanceof Error ? err.message : 'Failed to assign doctor.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const eligibleDoctors = doctors.filter((doctor) => doctor.id !== assignTarget?.assignedDoctor?.id);
+  const overdueEmergency = referrals.filter(
+    (r) => r.isOverdueForAdminAlert && r.urgency === 'EMERGENCY',
+  ).length;
+  const overdueRegular = referrals.filter(
+    (r) => r.isOverdueForAdminAlert && r.urgency !== 'EMERGENCY',
+  ).length;
+  const unassignedCount = referrals.filter((r) => r.isUnassignedActive).length;
+
+  const visible = referrals.filter((r) => {
+    if (filter === 'OVERDUE') return r.isOverdueForAdminAlert;
+    if (filter === 'UNASSIGNED') return r.isUnassignedActive;
+    if (filter === 'ASSIGNED') return Boolean(r.assignedDoctor);
+    return true;
+  });
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-5 pb-6 border-b border-[#D3DDD9]">
+        <div>
+          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+            Patient assignment queue
+          </h2>
+          <p className="text-[14.5px] text-[#43524E] mt-1.5 max-w-2xl">
+            Assign open referrals to verified receiving doctors. The queue checks for unassigned emergency referrals after 30 minutes and regular referrals after 3 hours.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => loadReferrals(true)}
+          disabled={checking}
+          className="ts-button-ghost !min-block-size-[2.4rem] !text-[13px] inline-flex items-center gap-2"
+        >
+          <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
+          <span>{checking ? 'Checking...' : 'Check SLA alerts'}</span>
+        </button>
+      </div>
+
+      {/* SLA Alert Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div
+          className={`rounded-2xl border p-5 ${
+            overdueEmergency > 0
+              ? 'bg-[#FCEBEC] border-[#EFCFD2]'
+              : 'bg-white border-[#D3DDD9]'
+          }`}
+        >
+          <p className="text-[12.5px] font-medium text-[#667570]">Emergency overdue (30m+)</p>
+          <p
+            className={`mt-1.5 font-mono tabular-nums text-[28px] font-semibold leading-none ${
+              overdueEmergency > 0 ? 'text-[#A62626]' : 'text-[#111816]'
+            }`}
+          >
+            {overdueEmergency}
+          </p>
+        </div>
+        <div
+          className={`rounded-2xl border p-5 ${
+            overdueRegular > 0
+              ? 'bg-[#FFF7E6] border-[#F0DCAC]'
+              : 'bg-white border-[#D3DDD9]'
+          }`}
+        >
+          <p className="text-[12.5px] font-medium text-[#667570]">Regular overdue (3h+)</p>
+          <p
+            className={`mt-1.5 font-mono tabular-nums text-[28px] font-semibold leading-none ${
+              overdueRegular > 0 ? 'text-[#9A6700]' : 'text-[#111816]'
+            }`}
+          >
+            {overdueRegular}
+          </p>
+        </div>
+        <div className="rounded-2xl border bg-white border-[#D3DDD9] p-5">
+          <p className="text-[12.5px] font-medium text-[#667570]">Unassigned active referrals</p>
+          <p className="mt-1.5 font-mono tabular-nums text-[28px] font-semibold leading-none text-[#0D5C54]">
+            {unassignedCount}
+          </p>
+        </div>
+      </div>
+
+      {/* Filter Pills */}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: 'ALL', label: `All (${referrals.length})` },
+            { id: 'OVERDUE', label: `Overdue alerts (${overdueEmergency + overdueRegular})` },
+            { id: 'UNASSIGNED', label: `Unassigned (${unassignedCount})` },
+            {
+              id: 'ASSIGNED',
+              label: `Assigned (${referrals.filter((r) => Boolean(r.assignedDoctor)).length})`,
+            },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setFilter(tab.id)}
+            className={`px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
+              filter === tab.id
+                ? 'bg-[#111816] text-white'
+                : 'bg-[#EBF1EE] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Referrals Table */}
+      <div className="bg-white border border-[#D3DDD9] rounded-2xl overflow-hidden">
+        {loading ? (
+          <div className="p-8 text-center text-[14px] text-[#667570]">Loading referrals...</div>
+        ) : visible.length === 0 ? (
+          <div className="p-8 text-center text-[14px] text-[#667570]">
+            No referrals match this filter.
+          </div>
+        ) : (
+          <div className="divide-y divide-[#E7EEEC]">
+            {visible.map((row) => {
+              const canAssign = row.status !== 'CLOSED' && row.status !== 'CANCELLED';
+              return (
+                <div
+                  key={row.id}
+                  className={`p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
+                    row.isOverdueForAdminAlert
+                      ? row.urgency === 'EMERGENCY'
+                        ? 'bg-[#FCEBEC]/45'
+                        : 'bg-[#FFF7E6]/45'
+                      : 'hover:bg-[#F5F7F6]/60'
+                  }`}
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[13px] font-semibold text-[#111816]">
+                        {row.referralCode}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                          row.urgency === 'EMERGENCY'
+                            ? 'bg-[#FCEBEC] text-[#A62626]'
+                            : row.urgency === 'URGENT'
+                              ? 'bg-[#FFF4E0] text-[#9A6700]'
+                              : 'bg-[#EBF1EE] text-[#43524E]'
+                        }`}
+                      >
+                        {row.urgency}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#EDF2EF] text-[#43524E]">
+                        {row.status.replace(/_/g, ' ')}
+                      </span>
+                      {row.isOverdueForAdminAlert && (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                            row.urgency === 'EMERGENCY'
+                              ? 'bg-[#A62626] text-white'
+                              : 'bg-[#9A6700] text-white'
+                          }`}
+                        >
+                          <AlertTriangle className="w-3 h-3" />
+                          <span>
+                            {row.urgency === 'EMERGENCY'
+                              ? `Alert: > 30m unaccepted (${formatElapsed(row.elapsedMinutes)})`
+                              : `Alert: > 3h unaccepted (${formatElapsed(row.elapsedMinutes)})`}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="text-[14.5px] font-medium text-[#111816]">
+                      {row.patient.fullName || `Patient (${row.patient.age}y ${row.patient.sex})`} &middot;{' '}
+                      {row.specialty} &middot; {row.targetCity}
+                    </p>
+                    <p className="text-[13px] text-[#43524E]">{row.triageSummary}</p>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#667570]">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        Elapsed: {formatElapsed(row.elapsedMinutes)} (SLA:{' '}
+                        {row.urgency === 'EMERGENCY' ? '30m' : '3h'})
+                      </span>
+                      <span>From: {row.referringDoctor.fullName}</span>
+                      <span>
+                        Assigned:{' '}
+                        <strong className="font-medium text-[#111816]">
+                          {row.assignedDoctor ? row.assignedDoctor.fullName : 'Unassigned'}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  {canAssign && (
+                    <button
+                      type="button"
+                      onClick={() => openAssignModal(row)}
+                      className="ts-button !min-block-size-[2.35rem] !px-4 !py-2 !text-[13px] shrink-0 self-start lg:self-center inline-flex items-center gap-1.5"
+                    >
+                      <UserCheck className="w-4 h-4" />
+                      <span>{row.assignedDoctor ? 'Reassign doctor' : 'Assign doctor'}</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Assign Doctor Modal */}
+      {assignTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111816]/45 backdrop-blur-[1px] p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="assign-doctor-title"
+          onClick={() => {
+            if (!submitting) setAssignTarget(null);
+          }}
+        >
+          <div
+            className="w-full max-w-lg bg-white border border-[#CFDAD5] rounded-2xl shadow-xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-[#E3EBE7] flex items-center justify-between gap-3">
+              <div>
+                <h3
+                  id="assign-doctor-title"
+                  className="font-display font-semibold text-[18px] text-[#111816]"
+                >
+                  {assignTarget.assignedDoctor ? 'Reassign doctor' : 'Assign doctor'}
+                </h3>
+                <p className="text-[12.5px] text-[#667570] mt-0.5">
+                  {assignTarget.referralCode} &middot; {assignTarget.urgency} &middot;{' '}
+                  {assignTarget.specialty}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignTarget(null)}
+                disabled={submitting}
+                aria-label="Close modal"
+                className="p-1.5 rounded-full hover:bg-[#EBF1EE] text-[#43524E]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAssignSubmit} className="p-6 space-y-4">
+              {assignError && (
+                <div className="p-3 rounded-xl bg-[#FCEBEC] border border-[#EFCFD2] text-[13px] text-[#8F2828]">
+                  {assignError}
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="assign-doctor-select"
+                  className="block text-[13px] font-medium text-[#111816] mb-1.5"
+                >
+                  Select verified doctor
+                </label>
+                <select
+                  id="assign-doctor-select"
+                  value={selectedDoctorId}
+                  onChange={(e) => setSelectedDoctorId(e.target.value)}
+                  className="w-full rounded-xl border border-[#CFDAD5] bg-white px-3.5 py-2.5 text-[14px] text-[#111816] focus:outline-none focus:border-[#0D5C54]"
+                  required
+                >
+                  <option value="" disabled>
+                    Choose a doctor...
+                  </option>
+                  {eligibleDoctors.map((doc) => (
+                    <option key={doc.id} value={doc.id}>
+                      {doc.fullName} — {doc.specialty} ({doc.city}, {doc.facilityName})
+                    </option>
+                  ))}
+                </select>
+                {doctorListError ? (
+                  <p className="mt-2 text-xs text-[#8F2828]" role="alert">
+                    {doctorListError}{' '}
+                    <button type="button" className="underline" onClick={loadDoctors}>Retry</button>
+                  </p>
+                ) : eligibleDoctors.length === 0 && (
+                  <p className="mt-2 text-xs text-[#667570]">No eligible doctors available.</p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="assign-note-input"
+                  className="block text-[13px] font-medium text-[#111816] mb-1.5"
+                >
+                  Admin note (optional)
+                </label>
+                <textarea
+                  id="assign-note-input"
+                  rows={3}
+                  maxLength={400}
+                  value={assignNote}
+                  onChange={(e) => setAssignNote(e.target.value)}
+                  placeholder="Reason for manual assignment or handover instruction..."
+                  className="w-full rounded-xl border border-[#CFDAD5] bg-white px-3.5 py-2.5 text-[14px] text-[#111816] focus:outline-none focus:border-[#0D5C54]"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setAssignTarget(null)}
+                  disabled={submitting}
+                  className="ts-button-ghost !min-block-size-[2.4rem] !text-[13px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || !selectedDoctorId}
+                  className="ts-button !min-block-size-[2.4rem] !text-[13px]"
+                >
+                  <span>{submitting ? 'Assigning...' : 'Confirm assignment'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

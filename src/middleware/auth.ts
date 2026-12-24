@@ -2,6 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Express, Request, Response, NextFunction } from 'express';
 import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { demoMode } from '../db/demo.ts';
+import { verifySignedPrescriptionToken } from '../lib/signed-url.ts';
 import { db } from '../db/index.ts';
 import {
   authLimits, credentials, doctorProfiles, facilities, patients, sessions, userAccounts,
@@ -87,8 +89,39 @@ async function actorFor(user: typeof userAccounts.$inferSelect): Promise<ActiveA
   return actor;
 }
 
+const demoEmails = new Map([
+  ['dr_sharma', 'dr.sharma@nhfr.demo.in'],
+  ['dr_patel', 'dr.patel@nhfr.demo.in'],
+  ['dr_nair', 'dr.nair@nhfr.demo.in'],
+  ['patient_aarav', 'aarav.mehta@nhfr.demo.in'],
+  ['nhfr_admin', 'admin@nhfr.gov.demo.in'],
+]);
+
+async function demoActor(req: Request) {
+  // Image requests carry the signed link instead of the workspace header.
+  const signedFile = req.path === '/api/v1/prescriptions/signed';
+  const id = signedFile && typeof req.query.token === 'string'
+    ? verifySignedPrescriptionToken(req.query.token)?.actorId : null;
+  const email = demoEmails.get(req.get('X-NHFR-Demo-Persona') ?? 'dr_sharma');
+  if (signedFile ? !id : !email) return null;
+  const [user] = await db.select().from(userAccounts)
+    .where(signedFile ? eq(userAccounts.id, id!) : eq(userAccounts.email, email!));
+  if (!user || ![...demoEmails.values()].includes(user.email)) return null;
+  return actorFor(user);
+}
+
 export async function resolveActor(req: AuthRequest, res: Response, next: NextFunction) {
   try {
+    if (demoMode) {
+      const actor = await demoActor(req);
+      if (!actor) {
+        res.status(403).json({ error: 'Unavailable demo role or invalid file link.' });
+        return;
+      }
+      req.actor = actor;
+      next();
+      return;
+    }
     const key = sessionKey(req);
     if (key) {
       const [row] = await db.select({ user: userAccounts }).from(sessions)
@@ -117,6 +150,13 @@ export function installAccounts(app: Express) {
       res.status(503).json({ error: 'Could not load facilities.' });
     }
   });
+
+  if (demoMode) {
+    app.all(['/api/v1/signup', '/api/v1/session'], (_req, res) => {
+      res.status(404).json({ error: 'This demo uses role selection. Accounts are disabled.' });
+    });
+    return;
+  }
 
   app.delete('/api/v1/session', async (req, res) => {
     try {

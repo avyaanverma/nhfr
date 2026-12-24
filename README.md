@@ -1,12 +1,16 @@
 # NHFR — National Healthcare Referral System
 
-Use `/auth/signup` to register a patient or request a referring or receiving doctor account. Use `/auth/login` to sign in. Patients can share their patient ID with a referring doctor. A platform admin approves clinicians in Verification. Public registration cannot create an admin or claim an existing record.
+Open `/demo` to choose a fictional patient, referring doctor, receiving doctor or admin without signing in. Existing sign-in and signup links also show the role picker. Public visitors can use all demo roles. Never enter real patient data.
 
-**Demo only.** Use fictional data. This release does not verify email ownership or provide password recovery. The server stores salted scrypt hashes and revocable eight-hour sessions. No shared access code is needed.
+The admin Assignments page at `/admin/referrals` checks for unassigned emergency cases after 30 minutes and other cases after three hours. Checks run on requests, including queue refreshes. There is no independent timer. Emergency transfers must proceed directly.
 
 ## Run locally
 
-Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open http://localhost:3000. PGlite initializes the local database on first use. Run `node --import tsx --test tests/accounts.test.ts` for isolated account and role tests.
+Use Node.js 24 and npm. Run `npm ci`, then `NHFR_DEMO_MODE=true npm run dev` and open http://localhost:3000. PGlite initializes the isolated demo schema on first use. Run `node --import tsx --test tests/*.test.ts` to test both the demo and the retained account backend.
+
+## Demo isolation
+
+Set `NHFR_DEMO_MODE=true` on the server for this frontend. With the target database configured, run `NHFR_DEMO_MODE=true node --import tsx scripts/setup-demo.ts` before deploying. This creates and seeds the separate `nhfr_demo` schema. The public demo ignores account sessions and disables signup and login. Account records remain in the original schema. Restoring private operation also requires restoring the account frontend and applying migration 004 to the account schema.
 
 ## Repository layout
 

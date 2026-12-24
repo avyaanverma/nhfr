@@ -5,12 +5,18 @@ import {
   integer,
   jsonb,
   numeric,
-  pgTable,
+  pgTable as publicTable,
+  pgSchema,
+  type PgTableFn,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+
+import { demoMode, demoSchema } from './demo.ts';
+
+const pgTable: PgTableFn<typeof demoSchema | undefined> = demoMode ? pgSchema(demoSchema).table : publicTable;
 
 // 1. user_accounts
 export const userAccounts = pgTable('user_accounts', {

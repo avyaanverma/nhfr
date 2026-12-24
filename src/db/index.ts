@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle as drizzlePg } from 'drizzle-orm/node-postgres';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { Pool, type PoolConfig } from 'pg';
+import { demoMode, demoSetupSql } from './demo.ts';
 import * as schema from './schema.ts';
 
 declare global {
@@ -99,6 +100,10 @@ export async function ensureLocalSchema(): Promise<void> {
       const client = getLocalPglite();
       await client.waitReady;
 
+      if (demoMode) {
+        await client.exec(await demoSetupSql());
+        return;
+      }
       const migrationPath = path.resolve(
         process.cwd(),
         'supabase',
@@ -109,6 +114,7 @@ export async function ensureLocalSchema(): Promise<void> {
       // PGlite has gen_random_uuid() built in; pgcrypto extension is not needed.
       const sanitizedSql = rawSql.replace(/CREATE EXTENSION IF NOT EXISTS\s+"?pgcrypto"?\s*;/gi, '');
       await client.exec(sanitizedSql);
+      await client.exec(await fs.readFile(path.join(path.dirname(migrationPath), '004_assignment_events.sql'), 'utf8'));
       await client.exec(await fs.readFile(path.join(path.dirname(migrationPath), '003_accounts.sql'), 'utf8'));
     })().catch((err) => {
       global._localSchemaPromise = undefined;

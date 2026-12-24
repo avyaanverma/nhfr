@@ -12,6 +12,7 @@ test('email accounts, approval, role boundaries and revocation', async t => {
   process.chdir(dir);
   process.env.USE_LOCAL_DB = 'true';
   delete process.env.VERCEL;
+  delete process.env.NHFR_DEMO_MODE;
   const { createApiApp } = await import('../src/api-app.ts');
   const server = createApiApp().listen(0, '127.0.0.1');
   t.after(async () => {

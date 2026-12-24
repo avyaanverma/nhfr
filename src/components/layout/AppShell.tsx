@@ -19,7 +19,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import type { ActiveActor, NotificationItem, UserRole } from '../../types/nhfr.ts';
+import type { ActiveActor, DemoPersonaKey, NotificationItem, UserRole } from '../../types/nhfr.ts';
 
 export interface NavItem {
   id: string;
@@ -27,6 +27,14 @@ export interface NavItem {
   path: string;
   icon: typeof Activity;
 }
+
+export const PERSONA_OPTIONS: { key: DemoPersonaKey; label: string; sub: string; defaultPath: string }[] = [
+  { key: 'dr_sharma', label: 'Dr. Sharma (Referring)', sub: 'General Medicine · Bengaluru', defaultPath: '/doctor/dashboard' },
+  { key: 'dr_patel', label: 'Dr. Patel (Receiving #1)', sub: 'Cardiology · Manipal', defaultPath: '/provider/pool' },
+  { key: 'dr_nair', label: 'Dr. Nair (Receiving #2)', sub: 'Cardiology · Narayana', defaultPath: '/provider/pool' },
+  { key: 'patient_aarav', label: 'Patient (Aarav)', sub: 'Patient Portal · Bengaluru', defaultPath: '/patient/dashboard' },
+  { key: 'nhfr_admin', label: 'NHRF Admin', sub: 'Governance & Audit', defaultPath: '/admin/verification' },
+];
 
 export function getNavForRole(role: UserRole): NavItem[] {
   if (role === 'REFERRING_DOCTOR') {
@@ -54,6 +62,7 @@ export function getNavForRole(role: UserRole): NavItem[] {
   if (role === 'PLATFORM_ADMIN') {
     return [
       verification,
+      { id: 'adm-ref', label: 'Assignments', path: '/admin/referrals', icon: UserCheck },
       { id: 'adm-rules', label: 'Broadcast rules', path: '/admin/rules', icon: Settings },
       { id: 'adm-ana', label: 'Analytics & audit', path: '/admin/analytics', icon: BarChart3 },
       directory,
@@ -70,7 +79,9 @@ export function AppShell({
   notifications,
   onNavigate,
   onMarkAllRead,
-  onSignOut,
+  onExit,
+  activePersona,
+  onSwitchPersona,
   children,
 }: {
   actor: ActiveActor;
@@ -79,7 +90,9 @@ export function AppShell({
   notifications: NotificationItem[];
   onNavigate: (path: string) => void;
   onMarkAllRead: () => void;
-  onSignOut: () => void;
+  onExit: () => void;
+  activePersona: DemoPersonaKey;
+  onSwitchPersona: (persona: DemoPersonaKey) => void;
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -189,12 +202,12 @@ export function AppShell({
           )}
           <button
             type="button"
-            onClick={onSignOut}
-            aria-label="Sign out"
+            onClick={onExit}
+            aria-label="Exit demo"
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-[13px] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816] transition-colors whitespace-nowrap"
           >
             <LogOut className="w-4 h-4 shrink-0" />
-            {!collapsed && <span>Sign out</span>}
+            {!collapsed && <span>Exit demo</span>}
           </button>
         </div>
       </aside>
@@ -216,7 +229,17 @@ export function AppShell({
             </h1>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <select
+              aria-label="Demo role"
+              value={activePersona}
+              onChange={(event) => onSwitchPersona(event.target.value as DemoPersonaKey)}
+              className="h-9 max-w-[140px] sm:max-w-[215px] rounded-full border border-[#CFDAD5] bg-white pl-3 pr-1 text-xs text-[#111816]"
+            >
+              {PERSONA_OPTIONS.map((option) => (
+                <option key={option.key} value={option.key}>{option.label}</option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={() => setNotifOpen(true)}
@@ -309,6 +332,8 @@ export function AppShell({
                             onNavigate(`/patient/referrals/${n.referralId}`);
                           } else if (actor.role === 'RECEIVING_DOCTOR') {
                             onNavigate('/provider/pool');
+                          } else if (actor.role === 'PLATFORM_ADMIN') {
+                            onNavigate('/admin/referrals');
                           }
                         }}
                         className="mt-2.5 text-xs font-medium text-[#0D5C54] hover:underline inline-flex items-center gap-1"

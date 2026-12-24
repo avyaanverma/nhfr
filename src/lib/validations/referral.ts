@@ -103,3 +103,8 @@ export const createAdminDoctorSchema = z.object({
   credentialDocumentType: z.string().trim().max(160).optional().nullable(),
 });
 
+
+export const adminAssignDoctorSchema = z.object({
+  doctorId: z.string().uuid('Please select a verified doctor.'),
+  note: z.string().trim().max(400).optional().default(''),
+});

@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { apiRequest } from './lib/api.ts';
-import { AppShell, getNavForRole } from './components/layout/AppShell.tsx';
-import { AccountLogin } from './pages/AccountLogin.tsx';
-import { LandingPage, PublicDirectoryPage, PublicHeader } from './pages/PublicPages.tsx';
+import { apiRequest, setDemoPersona } from './lib/api.ts';
+import { AppShell, getNavForRole, PERSONA_OPTIONS } from './components/layout/AppShell.tsx';
+import {
+  DemoRolesPage,
+  LandingPage,
+  PublicDirectoryPage,
+  PublicHeader,
+  PublicInfoPage,
+  PublicWorkflowPage,
+} from './pages/PublicPages.tsx';
 import {
   DoctorDashboardPage,
   LiveBroadcastRoomPage,
@@ -21,10 +27,11 @@ import {
 } from './pages/PatientPages.tsx';
 import {
   AdminAnalyticsPage,
+  AdminReferralsPage,
   AdminRulesPage,
   AdminVerificationPage,
 } from './pages/AdminPages.tsx';
-import type { ActiveActor, NotificationItem, UserRole } from './types/nhfr.ts';
+import type { ActiveActor, DemoPersonaKey, NotificationItem, UserRole } from './types/nhfr.ts';
 
 function getPageTitle(path: string): string {
   if (path === '/doctor/dashboard') return 'Referring Doctor Overview';
@@ -37,6 +44,7 @@ function getPageTitle(path: string): string {
   if (path.startsWith('/patient/referrals/') && path.endsWith('/choose')) return 'Choose Your Specialist';
   if (path.startsWith('/patient/referrals/')) return 'Live Referral Tracker';
   if (path === '/admin/verification') return 'Provider Verification Queue';
+  if (path === '/admin/referrals') return 'Patient Assignment Queue';
   if (path === '/admin/rules') return 'Broadcast & Timeout Rules';
   if (path === '/admin/analytics') return 'Network Analytics & Audit';
   if (path === '/directory') return 'Verified Specialist Directory';
@@ -54,7 +62,7 @@ function canOpenWorkspace(path: string, role: UserRole) {
     case 'PATIENT':
       return path === '/patient/dashboard' || /^\/patient\/referrals\/[^/]+(?:\/choose)?$/.test(path);
     case 'PLATFORM_ADMIN':
-      return ['/admin/verification', '/admin/rules', '/admin/analytics'].includes(path);
+      return ['/admin/verification', '/admin/referrals', '/admin/rules', '/admin/analytics'].includes(path);
     case 'VERIFICATION_REVIEWER':
       return path === '/admin/verification';
     default:
@@ -62,24 +70,30 @@ function canOpenWorkspace(path: string, role: UserRole) {
   }
 }
 
+function demoRoleForPath(path: string, selected: DemoPersonaKey | null): DemoPersonaKey | null {
+  if (path.startsWith('/doctor/')) return 'dr_sharma';
+  if (path.startsWith('/provider/')) return selected === 'dr_nair' ? selected : 'dr_patel';
+  if (path.startsWith('/patient/')) return 'patient_aarav';
+  if (path.startsWith('/admin/')) return 'nhfr_admin';
+  if (path === '/directory') return selected;
+  return null;
+}
+
+function getStoredRole(): DemoPersonaKey | null {
+  const selected = window.sessionStorage.getItem('nhfr-demo-role');
+  return PERSONA_OPTIONS.find((option) => option.key === selected)?.key ?? null;
+}
+
 export default function App() {
   const [path, setPath] = useState<string>(() => window.location.pathname || '/');
-  const [locked, setLocked] = useState(false);
-  const [actor, setActor] = useState<ActiveActor | null>(null);
+  const [selectedRole, setSelectedRole] = useState(getStoredRole);
+  const [loadedRole, setLoadedRole] = useState<{ persona: DemoPersonaKey; actor: ActiveActor } | null>(null);
   const [actorError, setActorError] = useState<string | null>(null);
-  const [sessionAttempt, setSessionAttempt] = useState(0);
+  const [workspaceAttempt, setWorkspaceAttempt] = useState(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    const lock = () => {
-      setLocked(true);
-      setActor(null);
-      setNotifications([]);
-    };
-    window.addEventListener('nhfr:session-required', lock);
-    return () => window.removeEventListener('nhfr:session-required', lock);
-  }, []);
+  const persona = demoRoleForPath(path, selectedRole);
+  const actor = loadedRole && loadedRole.persona === persona ? loadedRole.actor : null;
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -103,21 +117,24 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const isPublicPath = path === '/' || path === '/directory';
   useEffect(() => {
-    if (isPublicPath || locked || actor) return;
-    const controller = new AbortController();
+    setDemoPersona(persona);
     setActorError(null);
+    setNotifications([]);
+    setLoadedRole(null);
+    if (!persona) return;
+    const controller = new AbortController();
     apiRequest<{ actor: ActiveActor }>('/api/v1/me', { signal: controller.signal })
       .then(({ actor }) => {
-        if (!controller.signal.aborted) setActor(actor);
+        if (!controller.signal.aborted) setLoadedRole({ persona, actor });
       })
       .catch((err) => {
-        if (controller.signal.aborted || err.status === 401) return;
-        setActorError(err instanceof Error ? err.message : 'Could not check your session. Please retry.');
+        if (!controller.signal.aborted) {
+          setActorError(err instanceof Error ? err.message : 'Could not open this demo role. Please retry.');
+        }
       });
     return () => controller.abort();
-  }, [isPublicPath, locked, actor, sessionAttempt]);
+  }, [persona, workspaceAttempt]);
 
   useEffect(() => {
     if (!actor) return;
@@ -135,10 +152,10 @@ export default function App() {
     : path;
 
   useEffect(() => {
-    if (actor && !isPublicPath && workspacePath !== path) {
+    if (actor && workspacePath !== path) {
       navigate(workspacePath, true);
     }
-  }, [actor, isPublicPath, workspacePath, path, navigate]);
+  }, [actor, workspacePath, path, navigate]);
 
   const handleMarkAllRead = () => {
     apiRequest('/api/v1/notifications/read', { method: 'POST' })
@@ -146,34 +163,30 @@ export default function App() {
       .catch(() => {});
   };
 
-  const handleExitToLanding = async () => {
-    try {
-      await apiRequest('/api/v1/session', { method: 'DELETE' });
-    } catch {
-      showToast('Sign out failed. Please retry.');
-      return;
-    }
-    window.location.replace('/');
+  const handleSelectPersona = (next: DemoPersonaKey) => {
+    const option = PERSONA_OPTIONS.find((item) => item.key === next);
+    if (!option) return;
+    window.sessionStorage.setItem('nhfr-demo-role', next);
+    setSelectedRole(next);
+    navigate(option.defaultPath);
   };
 
-  if (path === '/' || (path === '/directory' && !actor) || (!isPublicPath && locked)) {
-    const mode = path === '/auth/signup' ? 'signup' : 'login';
+  const handleExitToLanding = () => {
+    window.sessionStorage.removeItem('nhfr-demo-role');
+    setSelectedRole(null);
+    navigate('/');
+  };
+
+  if (!persona) {
+    let content = <DemoRolesPage onSelectPersona={handleSelectPersona} />;
+    if (path === '/') content = <LandingPage onNavigate={navigate} onSelectPersona={handleSelectPersona} />;
+    else if (path === '/directory') content = <PublicDirectoryPage />;
+    else if (path === '/info') content = <PublicInfoPage onNavigate={navigate} onSelectPersona={handleSelectPersona} />;
+    else if (path === '/workflow') content = <PublicWorkflowPage onNavigate={navigate} onSelectPersona={handleSelectPersona} />;
     return (
       <div className="min-h-screen bg-[#F5F7F6]">
-        <PublicHeader currentPath={path} onNavigate={navigate} signedIn={!!actor} />
-        {path === '/' ? <LandingPage onNavigate={navigate} /> : path === '/directory'
-          ? <PublicDirectoryPage />
-          : (
-            <AccountLogin
-              key={mode}
-              mode={mode}
-              onNavigate={navigate}
-              onSignedIn={() => {
-                setActorError(null);
-                setLocked(false);
-              }}
-            />
-          )}
+        <PublicHeader currentPath={path} onNavigate={navigate} onSelectPersona={handleSelectPersona} />
+        {content}
       </div>
     );
   }
@@ -193,7 +206,7 @@ export default function App() {
             <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
-                onClick={() => setSessionAttempt(value => value + 1)}
+                onClick={() => setWorkspaceAttempt(value => value + 1)}
                 className="ts-button !min-block-size-[2.4rem] !text-[13px]"
               >
                 <span>Retry connection</span>
@@ -262,6 +275,9 @@ export default function App() {
     if (workspacePath === '/admin/verification') {
       return <AdminVerificationPage onToast={showToast} />;
     }
+    if (workspacePath === '/admin/referrals') {
+      return <AdminReferralsPage onToast={showToast} />;
+    }
     if (workspacePath === '/admin/rules') {
       return <AdminRulesPage onToast={showToast} />;
     }
@@ -275,13 +291,16 @@ export default function App() {
   return (
     <>
       <AppShell
+        key={persona}
+        activePersona={persona}
+        onSwitchPersona={handleSelectPersona}
         actor={actor}
         currentPath={workspacePath}
         pageTitle={getPageTitle(workspacePath)}
         notifications={notifications}
         onNavigate={navigate}
         onMarkAllRead={handleMarkAllRead}
-        onSignOut={handleExitToLanding}
+        onExit={handleExitToLanding}
       >
         {renderWorkspaceContent()}
       </AppShell>

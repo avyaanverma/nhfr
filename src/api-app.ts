@@ -1,12 +1,15 @@
 import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { z } from 'zod';
 import { ensureSeedData } from './db/seed.ts';
 import { installAccounts, resolveActor, type AuthRequest } from './middleware/auth.ts';
 import {
   ReferralAccessError,
   acceptReferralOfferAtomic,
   advanceClosedLoopStatus,
+  adminAssignDoctor,
+  canReadPrescription,
   createDoctorByAdmin,
   createReferralWithBroadcast,
   decideVerification,
@@ -14,6 +17,7 @@ import {
   generatePrescriptionUrlForActor,
   getAdminAnalytics,
   getAdminFacilities,
+  getAdminReferralsWithAlerts,
   getAdminVerifications,
   getInlinePrescriptionForReferral,
   getNotificationsForActor,
@@ -38,6 +42,7 @@ import {
   verifySignedPrescriptionToken,
 } from './lib/signed-url.ts';
 import {
+  adminAssignDoctorSchema,
   createAdminDoctorSchema,
   createReferralSchema,
   declineOfferSchema,
@@ -108,7 +113,7 @@ export function createApiApp(): express.Express {
     try {
       const token = typeof req.query['token'] === 'string' ? req.query['token'] : '';
       const payload = verifySignedPrescriptionToken(token);
-      if (!payload || payload.actorId !== req.actor?.userId) {
+      if (!payload || payload.actorId !== req.actor?.userId || !(await canReadPrescription(payload.referralId, req.actor))) {
         res.status(403).json({ error: 'Invalid or expired prescription access link.' });
         return;
       }
@@ -393,6 +398,56 @@ export function createApiApp(): express.Express {
       res.json(await runEscalationTick());
     } catch {
       res.status(500).json({ error: 'Failed to run escalation.' });
+    }
+  });
+
+  app.get('/api/v1/admin/referrals', resolveActor, async (req: AuthRequest, res) => {
+    const actor = req.actor;
+    if (actor?.role !== 'PLATFORM_ADMIN') {
+      res.status(403).json({ error: 'Admin access required.' });
+      return;
+    }
+    try {
+      const tick = await runEscalationTick();
+      const referralsList = await getAdminReferralsWithAlerts(actor);
+      res.json({ referrals: referralsList, adminAlertsSent: tick.adminAlertsSent });
+    } catch {
+      res.status(500).json({ error: 'Failed to load referrals.' });
+    }
+  });
+
+  app.get('/api/v1/admin/referrals/doctors', resolveActor, async (req: AuthRequest, res) => {
+    if (req.actor?.role !== 'PLATFORM_ADMIN') {
+      res.status(403).json({ error: 'Admin access required.' });
+      return;
+    }
+    try {
+      res.json({ doctors: await getPublicDirectory({ assignmentCandidates: true }) });
+    } catch {
+      res.status(500).json({ error: 'Failed to load receiving doctors.' });
+    }
+  });
+
+  app.post('/api/v1/admin/referrals/:id/assign', resolveActor, async (req: AuthRequest, res) => {
+    const actor = req.actor;
+    if (actor?.role !== 'PLATFORM_ADMIN') {
+      res.status(403).json({ error: 'Admin access required.' });
+      return;
+    }
+    const id = z.string().uuid().safeParse(req.params.id);
+    const input = adminAssignDoctorSchema.safeParse(req.body);
+    if (!id.success || !input.success) {
+      res.status(400).json({ error: 'Select a referral and verified receiving doctor.' });
+      return;
+    }
+    try {
+      res.json(await adminAssignDoctor(id.data, input.data.doctorId, input.data.note, actor));
+    } catch (error) {
+      if (error instanceof ReferralAccessError) {
+        res.status(error.status).json({ error: error.message });
+      } else {
+        res.status(500).json({ error: 'Failed to assign doctor.' });
+      }
     }
   });
 

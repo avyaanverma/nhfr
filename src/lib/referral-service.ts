@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { and, asc, desc, eq, exists, gt, inArray, isNotNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, lte, ne, notExists, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
   complaintCases,
@@ -84,6 +84,7 @@ export async function getPublicDirectory(filters?: {
   city?: string;
   search?: string;
   includePending?: boolean;
+  assignmentCandidates?: boolean;
 }): Promise<DirectoryDoctor[]> {
   try {
     const rows = await db
@@ -110,11 +111,12 @@ export async function getPublicDirectory(filters?: {
       .from(doctorProfiles)
       .innerJoin(userAccounts, eq(doctorProfiles.userId, userAccounts.id))
       .innerJoin(facilities, eq(doctorProfiles.facilityId, facilities.id))
+      .where(filters?.assignmentCandidates ? eligibleReceivingDoctor : undefined)
       .orderBy(desc(doctorProfiles.ratingAvg));
 
     return rows.filter((d) => {
       if (!filters?.includePending && d.verificationStatus !== 'VERIFIED') return false;
-      if (!filters?.includePending && !d.acceptingReferrals && d.specialty === 'General Medicine') {
+      if (!filters?.assignmentCandidates && !filters?.includePending && !d.acceptingReferrals && d.specialty === 'General Medicine') {
         // Referring triage clinicians who turned off incoming referrals don't appear in receiving directory
         return false;
       }
@@ -401,16 +403,23 @@ export async function getReferralDetailForActor(
   }
 }
 
+function canReadReferralPrescription(row: typeof referrals.$inferSelect, actor: ActiveActor) {
+  return actor.role === 'PLATFORM_ADMIN'
+    || actor.doctorProfileId === row.referringDoctorId
+    || (actor.doctorProfileId != null && actor.doctorProfileId === row.assignedDoctorId)
+    || (actor.patientId != null && actor.patientId === row.patientId);
+}
+
+export async function canReadPrescription(referralId: string, actor: ActiveActor) {
+  const [row] = await db.select().from(referrals).where(eq(referrals.id, referralId)).limit(1);
+  return !!row && canReadReferralPrescription(row, actor);
+}
+
 export async function generatePrescriptionUrlForActor(referralId: string, actor: ActiveActor) {
   try {
     const [row] = await db.select().from(referrals).where(eq(referrals.id, referralId)).limit(1);
     if (!row) return { status: 404 as const, error: 'Referral not found.' };
-    const isReferringOwner = actor.doctorProfileId === row.referringDoctorId;
-    const isAssignedWinner = actor.doctorProfileId != null && actor.doctorProfileId === row.assignedDoctorId;
-    const isPatientOwner = actor.patientId != null && actor.patientId === row.patientId;
-    const isAdmin = actor.role === 'PLATFORM_ADMIN';
-
-    if (!isReferringOwner && !isAssignedWinner && !isPatientOwner && !isAdmin) {
+    if (!canReadReferralPrescription(row, actor)) {
       return {
         status: 403 as const,
         error: 'Forbidden: Prescription image unlocks only after referral acceptance.',
@@ -1228,7 +1237,7 @@ export async function advanceClosedLoopStatus(
         .select()
         .from(referrals)
         .where(eq(referrals.id, referralId))
-        .limit(1);
+        .for('update');
 
       if (!existing) throw new ReferralAccessError(404, 'Referral not found.');
       const canUpdate = actor.role === 'PLATFORM_ADMIN' ||
@@ -1384,7 +1393,30 @@ export async function triggerPatientChoiceFallbackNow(referralId: string, actor:
   }
 }
 
-export async function runEscalationTick(): Promise<{ expiredCount: number; escalatedWaves: number }> {
+export const EMERGENCY_ADMIN_ALERT_MINUTES = 30;
+export const REGULAR_ADMIN_ALERT_MINUTES = 180;
+
+const unassignedStatuses = ['BROADCASTING', 'PATIENT_CHOICE_OPEN', 'EMERGENCY_BYPASS'];
+const nonAssignableStatuses = ['ATTENDED', 'CLOSED', 'CANCELLED'];
+
+const eligibleReceivingDoctor = and(
+  eq(userAccounts.role, 'RECEIVING_DOCTOR'),
+  eq(userAccounts.isActive, true),
+  eq(doctorProfiles.verificationStatus, 'VERIFIED'),
+  eq(facilities.verificationStatus, 'VERIFIED'),
+);
+
+function getAdminAlertThresholdMinutes(urgency: string): number {
+  return urgency === 'EMERGENCY'
+    ? EMERGENCY_ADMIN_ALERT_MINUTES
+    : REGULAR_ADMIN_ALERT_MINUTES;
+}
+
+export async function runEscalationTick(): Promise<{
+  expiredCount: number;
+  escalatedWaves: number;
+  adminAlertsSent: number;
+}> {
   try {
     const now = new Date();
     const expiredRefs = await db
@@ -1423,10 +1455,240 @@ export async function runEscalationTick(): Promise<{ expiredCount: number; escal
       });
     }
 
-    return { expiredCount, escalatedWaves: 0 };
+    // Filter by the earliest possible SLA before acquiring any row locks.
+    const dueRefs = await db
+      .select({ id: referrals.id })
+      .from(referrals)
+      .where(and(
+        isNull(referrals.assignedDoctorId),
+        inArray(referrals.status, unassignedStatuses),
+        or(
+          and(eq(referrals.urgency, 'EMERGENCY'), lte(referrals.createdAt, new Date(now.getTime() - EMERGENCY_ADMIN_ALERT_MINUTES * 60_000))),
+          and(ne(referrals.urgency, 'EMERGENCY'), lte(referrals.createdAt, new Date(now.getTime() - REGULAR_ADMIN_ALERT_MINUTES * 60_000))),
+        ),
+        notExists(db.select({ id: referralEvents.id }).from(referralEvents).where(and(
+          eq(referralEvents.referralId, referrals.id),
+          eq(referralEvents.eventType, 'ADMIN_UNACCEPTED_ALERT'),
+        ))),
+      ));
+
+    let adminAlertsSent = 0;
+    if (dueRefs.length > 0) {
+      const adminUsers = await db.select({ id: userAccounts.id }).from(userAccounts)
+        .where(and(eq(userAccounts.role, 'PLATFORM_ADMIN'), eq(userAccounts.isActive, true)));
+
+      for (const { id } of dueRefs) {
+        const sent = await db.transaction(async (tx) => {
+          // Serialize the duplicate check with concurrent ticks and assignments.
+          const [ref] = await tx.select().from(referrals)
+            .where(and(
+              eq(referrals.id, id),
+              isNull(referrals.assignedDoctorId),
+              inArray(referrals.status, unassignedStatuses),
+            ))
+            .for('update');
+          if (!ref) return false;
+
+          const [existingAlert] = await tx.select({ id: referralEvents.id }).from(referralEvents)
+            .where(and(eq(referralEvents.referralId, id), eq(referralEvents.eventType, 'ADMIN_UNACCEPTED_ALERT')))
+            .limit(1);
+          if (existingAlert) return false;
+
+          const thresholdMinutes = getAdminAlertThresholdMinutes(ref.urgency);
+          const elapsedMinutes = Math.floor((now.getTime() - ref.createdAt.getTime()) / 60_000);
+          if (elapsedMinutes < thresholdMinutes) return false;
+
+          await tx.insert(referralEvents).values({
+            referralId: id,
+            actorId: ref.referringDoctorId,
+            actorRole: 'SYSTEM',
+            eventType: 'ADMIN_UNACCEPTED_ALERT',
+            metadata: { urgency: ref.urgency, thresholdMinutes, elapsedMinutes },
+          });
+
+          if (adminUsers.length > 0) {
+            const isEmergency = ref.urgency === 'EMERGENCY';
+            await tx.insert(notifications).values(adminUsers.map((admin) => ({
+              userId: admin.id,
+              referralId: id,
+              channel: 'IN_APP',
+              title: isEmergency ? 'Emergency referral unassigned' : 'Referral unassigned',
+              body: `Referral ${ref.referralCode} has been unassigned for ${elapsedMinutes} minutes. Review it in Assignments.`,
+            })));
+          }
+          return true;
+        });
+        if (sent) adminAlertsSent++;
+      }
+    }
+
+    return { expiredCount, escalatedWaves: 0, adminAlertsSent };
   } catch (error) {
     console.error('Escalation tick error:', error);
-    return { expiredCount: 0, escalatedWaves: 0 };
+    return { expiredCount: 0, escalatedWaves: 0, adminAlertsSent: 0 };
+  }
+}
+
+export async function getAdminReferralsWithAlerts(actor: ActiveActor) {
+  if (actor.role !== 'PLATFORM_ADMIN') throw new ReferralAccessError(403, 'Admin access required.');
+  try {
+    const nowMs = Date.now();
+    const rows = await db.select().from(referrals).orderBy(desc(referrals.createdAt)).limit(100);
+    const enriched = await Promise.all(
+      rows.map(async (r) => {
+        const summary = await buildReferralSummary(r, actor);
+        const thresholdMinutes = getAdminAlertThresholdMinutes(r.urgency);
+        const elapsedMinutes = Math.max(
+          0,
+          Math.floor((nowMs - new Date(r.createdAt).getTime()) / 60_000),
+        );
+        const isUnassignedActive = !r.assignedDoctorId && unassignedStatuses.includes(r.status);
+        const isOverdueForAdminAlert = isUnassignedActive && elapsedMinutes >= thresholdMinutes;
+        return {
+          ...summary,
+          slaThresholdMinutes: thresholdMinutes,
+          elapsedMinutes,
+          isUnassignedActive,
+          isOverdueForAdminAlert,
+        };
+      }),
+    );
+
+    enriched.sort((a, b) => {
+      if (a.isOverdueForAdminAlert !== b.isOverdueForAdminAlert) {
+        return a.isOverdueForAdminAlert ? -1 : 1;
+      }
+      if (a.isOverdueForAdminAlert && b.isOverdueForAdminAlert) {
+        if (a.urgency === 'EMERGENCY' && b.urgency !== 'EMERGENCY') return -1;
+        if (a.urgency !== 'EMERGENCY' && b.urgency === 'EMERGENCY') return 1;
+        return b.elapsedMinutes - a.elapsedMinutes;
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+    return enriched;
+  } catch (error) {
+    return sanitizeError('getAdminReferralsWithAlerts', error);
+  }
+}
+
+export async function adminAssignDoctor(
+  referralId: string,
+  chosenDoctorId: string,
+  note: string,
+  actor: ActiveActor,
+) {
+  if (actor.role !== 'PLATFORM_ADMIN') throw new ReferralAccessError(403, 'Admin access required.');
+  try {
+    const txResult = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(referrals)
+        .where(eq(referrals.id, referralId))
+        .for('update');
+
+      if (!existing) throw new ReferralAccessError(404, 'Referral not found.');
+      if (nonAssignableStatuses.includes(existing.status)) {
+        throw new ReferralAccessError(409, 'Attended, closed or cancelled referrals cannot be reassigned.');
+      }
+
+      const [doc] = await tx
+        .select({
+          id: doctorProfiles.id,
+          userId: doctorProfiles.userId,
+          fullName: userAccounts.fullName,
+        })
+        .from(doctorProfiles)
+        .innerJoin(userAccounts, eq(doctorProfiles.userId, userAccounts.id))
+        .innerJoin(facilities, eq(doctorProfiles.facilityId, facilities.id))
+        .where(and(eq(doctorProfiles.id, chosenDoctorId), eligibleReceivingDoctor))
+        .for('share');
+
+      if (!doc) throw new ReferralAccessError(409, 'Select an active, verified receiving doctor.');
+      if (existing.assignedDoctorId === chosenDoctorId) return existing;
+
+      const now = new Date();
+      const [updated] = await tx
+        .update(referrals)
+        .set({
+          status: 'ACCEPTED',
+          assignedDoctorId: chosenDoctorId,
+          acceptedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(referrals.id, referralId))
+        .returning();
+
+      await tx
+        .update(referralOffers)
+        .set({ status: 'EXPIRED_CLAIMED', respondedAt: now })
+        .where(
+          and(
+            eq(referralOffers.referralId, referralId),
+            inArray(referralOffers.status, ['PENDING', 'VIEWED', 'INFO_REQUESTED']),
+          ),
+        );
+
+      await tx.insert(referralEvents).values({
+        referralId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        eventType: 'ADMIN_MANUAL_ASSIGNED',
+        metadata: {
+          chosenDoctorId,
+          doctorName: doc.fullName,
+          previousStatus: existing.status,
+          previousDoctorId: existing.assignedDoctorId,
+          note: note || 'Manually assigned by NHRF admin.',
+        },
+      });
+
+      const [refDoc] = await tx
+        .select({ userId: doctorProfiles.userId })
+        .from(doctorProfiles)
+        .where(eq(doctorProfiles.id, existing.referringDoctorId))
+        .limit(1);
+      const [pat] = await tx
+        .select({ userId: patients.userId })
+        .from(patients)
+        .where(eq(patients.id, existing.patientId))
+        .limit(1);
+
+      const notifRows: (typeof notifications.$inferInsert)[] = [
+        {
+          userId: doc.userId,
+          referralId: updated.id,
+          channel: 'IN_APP',
+          title: 'Admin Assigned Referral',
+          body: `NHRF Admin assigned referral ${updated.referralCode} (${updated.specialty}) to you.${note ? ` Note: ${note}` : ''} Clinical notes and prescription unlocked.`,
+        },
+      ];
+      if (refDoc?.userId) {
+        notifRows.push({
+          userId: refDoc.userId,
+          referralId: updated.id,
+          channel: 'IN_APP',
+          title: 'Referral Manually Assigned',
+          body: `NHRF Admin assigned ${updated.referralCode} to ${doc.fullName}.`,
+        });
+      }
+      if (pat?.userId) {
+        notifRows.push({
+          userId: pat.userId,
+          referralId: updated.id,
+          channel: 'IN_APP',
+          title: 'Specialist Assigned to Your Referral',
+          body: `${doc.fullName} has been assigned to your referral ${updated.referralCode} by NHRF Admin.`,
+        });
+      }
+      await tx.insert(notifications).values(notifRows);
+
+      return updated;
+    });
+
+    return { referral: await buildReferralSummary(txResult, actor) };
+  } catch (error) {
+    return sanitizeError('adminAssignDoctor', error);
   }
 }
 

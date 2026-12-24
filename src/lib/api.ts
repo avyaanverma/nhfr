@@ -1,17 +1,25 @@
+import type { DemoPersonaKey } from '../types/nhfr.ts';
+
+let activePersona: DemoPersonaKey | null = null;
+
+export function setDemoPersona(persona: DemoPersonaKey | null) {
+  activePersona = persona;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
+  if (activePersona && !path.startsWith('/api/v1/public/')) {
+    headers.set('X-NHFR-Demo-Persona', activePersona);
+  }
   if (typeof options.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
   const res = await fetch(path, { ...options, headers });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && path !== '/api/v1/session' && path !== '/api/v1/signup' && !path.startsWith('/api/v1/public/')) {
-    window.dispatchEvent(new Event('nhfr:session-required'));
-  }
   if (!res.ok) {
     const err = new Error((data as { error?: string; reason?: string }).error || (data as { reason?: string }).reason || 'Request failed') as Error & {
       status?: number;
