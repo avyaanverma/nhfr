@@ -20,6 +20,9 @@ import {
   X,
 } from 'lucide-react';
 import type { ActiveActor, DemoPersonaKey, NotificationItem, UserRole } from '../../types/nhfr.ts';
+import { useLanguage } from '../../lib/i18n.tsx';
+import { LanguageSwitcher } from './LanguageSwitcher.tsx';
+import { EmergencyTicker } from './EmergencyTicker.tsx';
 
 export interface NavItem {
   id: string;
@@ -79,69 +82,72 @@ export function AppShell({
   currentPath,
   pageTitle,
   notifications,
+  activePersona,
   onNavigate,
+  onSwitchPersona,
   onMarkAllRead,
   onExit,
-  activePersona,
-  onSwitchPersona,
   children,
 }: {
   actor: ActiveActor;
   currentPath: string;
   pageTitle: string;
   notifications: NotificationItem[];
+  activePersona: DemoPersonaKey | null;
   onNavigate: (path: string) => void;
+  onSwitchPersona: (persona: DemoPersonaKey) => void;
   onMarkAllRead: () => void;
   onExit: () => void;
-  activePersona: DemoPersonaKey;
-  onSwitchPersona: (persona: DemoPersonaKey) => void;
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const { t } = useLanguage();
 
   const navItems = getNavForRole(actor.role);
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
-    <div className="min-h-screen flex bg-[#F5F7F6] text-[#111816]">
+    <div className="min-h-screen flex bg-[#FAF7FC] text-[#3A1C4A]">
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-[#111816]/35 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-[#3A1C4A]/35 backdrop-blur-[1px] lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       {/* Architectural Left Rail */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 h-screen bg-[#EDF2EF] border-r border-[#D3DDD9] flex flex-col transition-all duration-200 ${
+        className={`fixed lg:sticky top-0 left-0 z-40 h-screen bg-[#F6F1FA] border-r border-[#E2D5EA] flex flex-col transition-all duration-200 ${
           collapsed ? 'w-[74px]' : 'w-[248px]'
         } ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
-        <div className="h-[68px] px-5 flex items-center justify-between border-b border-[#D3DDD9]/80">
+        <div className="h-[68px] px-5 flex items-center justify-between border-b border-[#E2D5EA]/80">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="text-left min-w-0 focus-visible:outline-2 focus-visible:outline-[#0D5C54] rounded"
+            className="text-left min-w-0 focus-visible:outline-2 focus-visible:outline-[#62317B] rounded"
           >
             {collapsed ? (
-              <span className="font-display font-bold text-lg tracking-tight text-[#0D5C54]">
+              <span className="font-display font-bold text-lg tracking-tight text-[#62317B]">
                 N
               </span>
             ) : (
-              <div className="min-w-0">
-                <div className="flex items-baseline gap-2">
-                  <span className="font-display font-bold text-[1.2rem] tracking-[-0.025em] text-[#111816]">
+              <div className="min-w-0 flex items-center gap-2">
+                <img
+                  src="/assets/pixiclinic-logo.png"
+                  alt="PixiClinic & Hospital logo"
+                  className="h-8 w-auto object-contain shrink-0"
+                />
+                <div className="min-w-0">
+                  <span className="block font-display font-bold text-[1.05rem] tracking-[-0.025em] text-[#3A1C4A] leading-tight">
                     NHRF
                   </span>
-                  <span className="text-[11px] text-[#667570] truncate">
+                  <p className="text-[9.5px] text-[#7C5A8E] truncate">
                     by PixiClinic
-                  </span>
+                  </p>
                 </div>
-                <p className="text-[10.5px] text-[#667570] truncate">
-                  National Health Referral System
-                </p>
               </div>
             )}
           </button>
@@ -149,7 +155,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:inline-flex p-1.5 rounded-full text-[#43524E] hover:text-[#111816] hover:bg-[#DCE6E1] transition-colors"
+            className="hidden lg:inline-flex p-1.5 rounded-full text-[#62317B] hover:text-[#3A1C4A] hover:bg-[#EAE0F0] transition-colors"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -157,7 +163,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 rounded-full text-[#43524E] hover:bg-[#DCE6E1]"
+            className="lg:hidden p-1.5 rounded-full text-[#62317B] hover:bg-[#EAE0F0]"
             aria-label="Close navigation"
           >
             <X className="w-4 h-4" />
@@ -179,8 +185,8 @@ export function AppShell({
                 title={collapsed ? item.label : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-[14px] transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#0D5C54] text-white font-medium'
-                    : 'text-[#43524E] hover:bg-[#DCE6E1]/75 hover:text-[#111816]'
+                    ? 'bg-[#62317B] text-white font-medium'
+                    : 'text-[#62317B] hover:bg-[#EAE0F0]/75 hover:text-[#3A1C4A]'
                 }`}
               >
                 <Icon className="w-[17px] h-[17px] shrink-0" />
@@ -190,73 +196,85 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="px-4 py-4 border-t border-[#D3DDD9]/80 space-y-3">
+        <div className="px-4 py-4 border-t border-[#E2D5EA]/80 space-y-3">
           {!collapsed && (
             <div className="px-1">
-              <p className="text-[13px] font-semibold text-[#111816] truncate">{actor.fullName}</p>
-              <p className="text-[12px] text-[#667570] truncate capitalize">
+              <p className="text-[13px] font-semibold text-[#3A1C4A] truncate">{actor.fullName}</p>
+              <p className="text-[12px] text-[#7C5A8E] truncate capitalize">
                 {actor.role.replace(/_/g, ' ').toLowerCase()}
-              </p>
-              <p className="text-[11px] text-[#0D5C54] truncate mt-1" title={actor.email}>
-                {actor.email}
               </p>
             </div>
           )}
           <button
             type="button"
+            aria-label={t('shell.exitWorkspace')}
             onClick={onExit}
-            aria-label="Exit demo"
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-[13px] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816] transition-colors whitespace-nowrap"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-[13px] text-[#62317B] hover:bg-[#EAE0F0] hover:text-[#3A1C4A] transition-colors whitespace-nowrap"
           >
             <LogOut className="w-4 h-4 shrink-0" />
-            {!collapsed && <span>Exit demo</span>}
+            {!collapsed && <span>{t('shell.exitWorkspace')}</span>}
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 h-[68px] bg-[#F5F7F6]/92 backdrop-blur-sm border-b border-[#D3DDD9] px-4 lg:px-10 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-[68px] bg-[#FAF7FC]/92 backdrop-blur-sm border-b border-[#E2D5EA] px-4 lg:px-10 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-full text-[#43524E] hover:bg-[#DCE6E1]"
+              className="lg:hidden p-2 rounded-full text-[#62317B] hover:bg-[#EAE0F0]"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="font-display font-semibold text-[16px] lg:text-[18px] tracking-[-0.015em] text-[#111816] truncate">
+            <h1 className="font-display font-semibold text-[16px] lg:text-[18px] tracking-[-0.015em] text-[#3A1C4A] truncate">
               {pageTitle}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <select
-              aria-label="Demo role"
-              value={activePersona}
-              onChange={(event) => onSwitchPersona(event.target.value as DemoPersonaKey)}
-              className="h-9 max-w-[140px] sm:max-w-[215px] rounded-full border border-[#CFDAD5] bg-white pl-3 pr-1 text-xs text-[#111816]"
-            >
-              {PERSONA_OPTIONS.map((option) => (
-                <option key={option.key} value={option.key}>{option.label}</option>
-              ))}
-            </select>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2">
+              <label htmlFor="demo-role-switcher" className="hidden xl:inline text-[12px] text-[#7C5A8E] whitespace-nowrap">
+                {t('shell.demoRole')}
+              </label>
+              <select
+                id="demo-role-switcher"
+                value={activePersona ?? ''}
+                onChange={(e) => {
+                  const next = e.target.value as DemoPersonaKey;
+                  if (next) onSwitchPersona(next);
+                }}
+                className="h-9 px-3.5 rounded-full border border-[#D7C7E1] bg-white text-[12.5px] font-medium text-[#3A1C4A] focus:outline-none focus:ring-2 focus:ring-[#62317B]/25 focus:border-[#62317B] max-w-[105px] sm:max-w-[205px]"
+              >
+                {PERSONA_OPTIONS.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <button
               type="button"
               onClick={() => setNotifOpen(true)}
-              className="relative h-9 w-9 inline-flex items-center justify-center rounded-full border border-[#CFDAD5] bg-white text-[#43524E] hover:text-[#111816] hover:bg-[#EBF1EE] transition-colors"
+              className="relative h-9 w-9 inline-flex items-center justify-center rounded-full border border-[#D7C7E1] bg-white text-[#62317B] hover:text-[#3A1C4A] hover:bg-[#F3ECF7] transition-colors"
               aria-label="Open notifications"
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#0D5C54] text-white text-[10px] font-mono tabular-nums font-semibold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#62317B] text-white text-[10px] font-mono tabular-nums font-semibold flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
             </button>
+
+            <LanguageSwitcher />
           </div>
         </header>
+
+        <EmergencyTicker topClass="top-[68px]" zClass="z-10" />
 
         <main className="flex-1 px-4 py-8 lg:px-10 lg:py-10 max-w-[1280px] w-full mx-auto">
           {children}
@@ -266,16 +284,16 @@ export function AppShell({
       {/* Notification Slide-Over Drawer */}
       {notifOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-[#111816]/30 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex justify-end bg-[#3A1C4A]/30 backdrop-blur-[1px]"
           onClick={(e) => {
             if (e.target === e.currentTarget) setNotifOpen(false);
           }}
         >
-          <div className="w-full max-w-md bg-white h-full border-l border-[#D3DDD9] flex flex-col">
-            <div className="px-6 py-5 border-b border-[#D3DDD9] flex items-center justify-between">
+          <div className="w-full max-w-md bg-white h-full border-l border-[#E2D5EA] flex flex-col">
+            <div className="px-6 py-5 border-b border-[#E2D5EA] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <Bell className="w-4 h-4 text-[#0D5C54]" />
-                <h2 className="font-display font-semibold text-base text-[#111816]">
+                <Bell className="w-4 h-4 text-[#62317B]" />
+                <h2 className="font-display font-semibold text-base text-[#3A1C4A]">
                   Notifications
                 </h2>
               </div>
@@ -284,7 +302,7 @@ export function AppShell({
                   <button
                     type="button"
                     onClick={onMarkAllRead}
-                    className="text-xs font-medium text-[#0D5C54] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                    className="text-xs font-medium text-[#62317B] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
                   >
                     <Check className="w-3.5 h-3.5" />
                     Mark all read
@@ -293,7 +311,7 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={() => setNotifOpen(false)}
-                  className="p-1.5 rounded-full text-[#43524E] hover:bg-[#EBF1EE]"
+                  className="p-1.5 rounded-full text-[#62317B] hover:bg-[#F3ECF7]"
                   aria-label="Close notifications"
                 >
                   <X className="w-4 h-4" />
@@ -302,7 +320,7 @@ export function AppShell({
             </div>
             <div className="flex-1 overflow-y-auto divide-y divide-[#E4ECE8]">
               {notifications.length === 0 ? (
-                <div className="p-10 text-center text-sm text-[#667570]">
+                <div className="p-10 text-center text-sm text-[#7C5A8E]">
                   No notifications for this workspace yet.
                 </div>
               ) : (
@@ -310,19 +328,19 @@ export function AppShell({
                   <div
                     key={n.id}
                     className={`px-6 py-4 transition-colors ${
-                      n.isRead ? 'bg-white' : 'bg-[#E5F0EE]/55'
+                      n.isRead ? 'bg-white' : 'bg-[#F2E7F9]/55'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <p className="text-[14px] font-medium text-[#111816]">{n.title}</p>
-                      <span className="text-[11px] font-mono tabular-nums text-[#667570] shrink-0">
+                      <p className="text-[14px] font-medium text-[#3A1C4A]">{n.title}</p>
+                      <span className="text-[11px] font-mono tabular-nums text-[#7C5A8E] shrink-0">
                         {new Date(n.createdAt).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
                       </span>
                     </div>
-                    <p className="text-[13px] text-[#43524E] mt-1 leading-relaxed">{n.body}</p>
+                    <p className="text-[13px] text-[#62317B] mt-1 leading-relaxed">{n.body}</p>
                     {n.referralId && (
                       <button
                         type="button"
@@ -340,7 +358,7 @@ export function AppShell({
                             onNavigate('/admin/referrals');
                           }
                         }}
-                        className="mt-2.5 text-xs font-medium text-[#0D5C54] hover:underline inline-flex items-center gap-1"
+                        className="mt-2.5 text-xs font-medium text-[#62317B] hover:underline inline-flex items-center gap-1"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
                         Open referral

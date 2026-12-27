@@ -128,25 +128,25 @@ export function ProviderPoolPage({
   return (
     <div className="space-y-8">
       {/* Header & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#D3DDD9]">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#E2D5EA]">
         <div>
-          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
             Incoming referral pool
           </h2>
-          <p className="text-[14.5px] text-[#43524E] mt-1.5">
+          <p className="text-[14.5px] text-[#62317B] mt-1.5">
             {specialty || 'Specialist'} queue · Anonymized triage until first-to-accept confirmation.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-[#EBF1EE] rounded-full">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#F3ECF7] rounded-full">
             {(['ALL', 'URGENT', 'ROUTINE'] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setUrgencyFilter(f)}
                 className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium whitespace-nowrap transition-colors ${
-                  urgencyFilter === f ? 'bg-white text-[#111816]' : 'text-[#43524E]'
+                  urgencyFilter === f ? 'bg-white text-[#3A1C4A]' : 'text-[#62317B]'
                 }`}
               >
                 {f === 'ALL' ? 'All offers' : f === 'URGENT' ? 'Urgent' : 'Routine'}
@@ -169,7 +169,7 @@ export function ProviderPoolPage({
             className={`px-4 py-2 rounded-full text-[12.5px] font-semibold whitespace-nowrap transition-colors ${
               accepting
                 ? 'bg-[#E6F4ED] text-[#0E6B47]'
-                : 'bg-[#EBF1EE] text-[#43524E]'
+                : 'bg-[#F3ECF7] text-[#62317B]'
             }`}
           >
             {accepting ? 'Accepting referrals: Online' : 'Accepting referrals: Paused'}
@@ -181,15 +181,15 @@ export function ProviderPoolPage({
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map((i) => (
-            <div key={i} className="h-44 bg-[#EDF2EF]/70 rounded-2xl animate-pulse" />
+            <div key={i} className="h-44 bg-[#F6F1FA]/70 rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : visibleOffers.length === 0 ? (
         <div className="py-16 text-center space-y-4">
-          <p className="text-[16px] font-medium text-[#111816]">
+          <p className="text-[16px] font-medium text-[#3A1C4A]">
             No pending broadcast offers right now.
           </p>
-          <p className="text-[14px] text-[#667570] max-w-md mx-auto">
+          <p className="text-[14px] text-[#7C5A8E] max-w-md mx-auto">
             New matching referrals appear here automatically. Review confirmed referrals in Assigned cases.
           </p>
           <button
@@ -201,7 +201,7 @@ export function ProviderPoolPage({
           </button>
         </div>
       ) : (
-        <div className="divide-y divide-[#D3DDD9]">
+        <div className="divide-y divide-[#E2D5EA]">
           {visibleOffers.map((offer) => {
             const isLost = Boolean(lostIds[offer.referralId]);
             const isClaiming = claimingId === offer.referralId;
@@ -214,39 +214,39 @@ export function ProviderPoolPage({
               >
                 <div className="lg:col-span-8 space-y-3">
                   {isLost && (
-                    <div className="inline-block px-3 py-1.5 rounded-full bg-[#EBF1EE] text-[#43524E] text-[12px] font-semibold">
+                    <div className="inline-block px-3 py-1.5 rounded-full bg-[#F3ECF7] text-[#62317B] text-[12px] font-semibold">
                       Already claimed by another specialist
                     </div>
                   )}
 
                   <div className="flex flex-wrap items-center gap-3">
                     <UrgencyBadge urgency={offer.urgency} />
-                    <span className="font-mono tabular-nums text-[12.5px] text-[#667570]">
+                    <span className="font-mono tabular-nums text-[12.5px] text-[#7C5A8E]">
                       {offer.referralCode}
                     </span>
-                    <span className="text-[12.5px] text-[#667570]">
+                    <span className="text-[12.5px] text-[#7C5A8E]">
                       Ends in <CountdownTimer deadlineIso={offer.responseDeadlineAt} compact />
                     </span>
                   </div>
 
-                  <h3 className="font-display font-semibold text-[21px] text-[#111816]">
+                  <h3 className="font-display font-semibold text-[21px] text-[#3A1C4A]">
                     {offer.specialty} · {offer.patientAge}
                     {offer.patientSex[0]} · {offer.targetCity}
                   </h3>
-                  <p className="text-[15.5px] text-[#2B3A36] leading-relaxed max-w-[66ch]">
+                  <p className="text-[15.5px] text-[#4E2662] leading-relaxed max-w-[66ch]">
                     {offer.triageSummary}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-[#667570]">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-[#7C5A8E]">
                     <span>From: {offer.referringFacility}</span>
                     {offer.hasPrescription && (
-                      <span className="inline-flex items-center gap-1.5 text-[#0D5C54] font-medium">
+                      <span className="inline-flex items-center gap-1.5 text-[#62317B] font-medium">
                         <Lock className="w-3.5 h-3.5" />
                         Prescription attached
                       </span>
                     )}
                     {offer.hasShortMessage && (
-                      <span className="inline-flex items-center gap-1.5 text-[#0D5C54] font-medium">
+                      <span className="inline-flex items-center gap-1.5 text-[#62317B] font-medium">
                         <MessageSquare className="w-3.5 h-3.5" />
                         Note included
                       </span>
@@ -255,8 +255,8 @@ export function ProviderPoolPage({
 
                   {/* Inline Decline / Request Info */}
                   {declineTargetId === offer.referralId && (
-                    <div className="mt-4 p-4 rounded-xl bg-[#EDF2EF] space-y-2.5 max-w-md">
-                      <label className="block text-[12.5px] font-medium text-[#111816]">
+                    <div className="mt-4 p-4 rounded-xl bg-[#F6F1FA] space-y-2.5 max-w-md">
+                      <label className="block text-[12.5px] font-medium text-[#3A1C4A]">
                         Decline reason
                       </label>
                       <input
@@ -269,14 +269,14 @@ export function ProviderPoolPage({
                         <button
                           type="button"
                           onClick={() => setDeclineTargetId(null)}
-                          className="px-3 py-1.5 text-[12.5px] text-[#43524E]"
+                          className="px-3 py-1.5 text-[12.5px] text-[#62317B]"
                         >
                           Cancel
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeclineSubmit(offer.referralId)}
-                          className="px-3.5 py-1.5 rounded-full bg-[#111816] text-white text-[12.5px] font-medium"
+                          className="px-3.5 py-1.5 rounded-full bg-[#62317B] text-white text-[12.5px] font-medium"
                         >
                           Confirm decline
                         </button>
@@ -285,8 +285,8 @@ export function ProviderPoolPage({
                   )}
 
                   {infoTargetId === offer.referralId && (
-                    <div className="mt-4 p-4 rounded-xl bg-[#EDF2EF] space-y-2.5 max-w-md">
-                      <label className="block text-[12.5px] font-medium text-[#111816]">
+                    <div className="mt-4 p-4 rounded-xl bg-[#F6F1FA] space-y-2.5 max-w-md">
+                      <label className="block text-[12.5px] font-medium text-[#3A1C4A]">
                         Question for referring clinician
                       </label>
                       <input
@@ -300,14 +300,14 @@ export function ProviderPoolPage({
                         <button
                           type="button"
                           onClick={() => setInfoTargetId(null)}
-                          className="px-3 py-1.5 text-[12.5px] text-[#43524E]"
+                          className="px-3 py-1.5 text-[12.5px] text-[#62317B]"
                         >
                           Cancel
                         </button>
                         <button
                           type="button"
                           onClick={() => handleInfoSubmit(offer.referralId)}
-                          className="px-3.5 py-1.5 rounded-full bg-[#0D5C54] text-white text-[12.5px] font-medium"
+                          className="px-3.5 py-1.5 rounded-full bg-[#62317B] text-white text-[12.5px] font-medium"
                         >
                           Send question
                         </button>
@@ -382,10 +382,10 @@ export function ProviderAssignedPage({
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
             Assigned cases
           </h2>
-          <p className="text-[14.5px] text-[#43524E] mt-1.5">
+          <p className="text-[14.5px] text-[#62317B] mt-1.5">
             Unlocked clinical records for referrals you claimed or were chosen for directly.
           </p>
         </div>
@@ -400,10 +400,10 @@ export function ProviderAssignedPage({
       </div>
 
       {loading ? (
-        <div className="py-10 text-center text-sm text-[#667570]">Loading assigned cases...</div>
+        <div className="py-10 text-center text-sm text-[#7C5A8E]">Loading assigned cases...</div>
       ) : cases.length === 0 ? (
-        <div className="py-16 text-center space-y-4 border-t border-[#D3DDD9]">
-          <p className="text-[15px] text-[#43524E]">No assigned referrals yet.</p>
+        <div className="py-16 text-center space-y-4 border-t border-[#E2D5EA]">
+          <p className="text-[15px] text-[#62317B]">No assigned referrals yet.</p>
           <button
             type="button"
             onClick={() => onNavigate('/provider/pool')}
@@ -413,7 +413,7 @@ export function ProviderAssignedPage({
           </button>
         </div>
       ) : (
-        <div className="divide-y divide-[#D3DDD9] border-t border-[#D3DDD9]">
+        <div className="divide-y divide-[#E2D5EA] border-t border-[#E2D5EA]">
           {cases.map((c) => (
             <div
               key={c.id}
@@ -421,18 +421,18 @@ export function ProviderAssignedPage({
             >
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="font-mono tabular-nums text-[12.5px] font-medium text-[#111816]">
+                  <span className="font-mono tabular-nums text-[12.5px] font-medium text-[#3A1C4A]">
                     {c.referralCode}
                   </span>
                   <StatusBadge status={c.status} />
                 </div>
-                <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+                <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
                   {c.patient.fullName} ({c.patient.age}y {c.patient.sex})
                 </h3>
-                <p className="text-[13px] text-[#667570]">
+                <p className="text-[13px] text-[#7C5A8E]">
                   {c.specialty} · {c.patient.city} · <span className="font-mono tabular-nums">{c.patient.phone}</span>
                 </p>
-                <p className="text-[14px] text-[#43524E] line-clamp-2 max-w-[65ch]">{c.triageSummary}</p>
+                <p className="text-[14px] text-[#62317B] line-clamp-2 max-w-[65ch]">{c.triageSummary}</p>
               </div>
               <button
                 type="button"
@@ -524,7 +524,7 @@ export function ProviderCaseDetailPage({
   };
 
   if (!referral) {
-    return <div className="p-10 text-center text-sm text-[#667570]">Loading clinical workspace...</div>;
+    return <div className="p-10 text-center text-sm text-[#7C5A8E]">Loading clinical workspace...</div>;
   }
 
   return (
@@ -534,19 +534,19 @@ export function ProviderCaseDetailPage({
           <button
             type="button"
             onClick={() => onNavigate('/provider/assigned')}
-            className="mt-1 p-2 rounded-full border border-[#CFDAD5] bg-white text-[#43524E] hover:text-[#111816]"
+            className="mt-1 p-2 rounded-full border border-[#D7C7E1] bg-white text-[#62317B] hover:text-[#3A1C4A]"
             aria-label="Back to assigned cases"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="font-display font-bold text-[22px] text-[#111816] font-mono tabular-nums">
+              <h2 className="font-display font-bold text-[22px] text-[#3A1C4A] font-mono tabular-nums">
                 {referral.referralCode}
               </h2>
               <StatusBadge status={referral.status} />
             </div>
-            <p className="text-[13.5px] text-[#667570] mt-0.5">
+            <p className="text-[13.5px] text-[#7C5A8E] mt-0.5">
               Unlocked clinical workspace · {referral.specialty}
             </p>
           </div>
@@ -586,43 +586,43 @@ export function ProviderCaseDetailPage({
       </div>
 
       {/* Patient & Referring Clinician */}
-      <div className="py-7 border-y border-[#D3DDD9] grid grid-cols-1 md:grid-cols-2 gap-8 md:divide-x divide-[#D3DDD9]">
+      <div className="py-7 border-y border-[#E2D5EA] grid grid-cols-1 md:grid-cols-2 gap-8 md:divide-x divide-[#E2D5EA]">
         <div className="space-y-1.5">
           <p className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0E6B47]">
             <UserCheck className="w-4 h-4" />
             Patient details unlocked
           </p>
-          <h3 className="font-display font-bold text-[20px] text-[#111816] pt-1">
+          <h3 className="font-display font-bold text-[20px] text-[#3A1C4A] pt-1">
             {referral.patient.fullName}
           </h3>
-          <p className="text-[13.5px] text-[#43524E]">
+          <p className="text-[13.5px] text-[#62317B]">
             {referral.patient.age} years · {referral.patient.sex} · {referral.patient.city}
           </p>
-          <p className="text-[13.5px] text-[#111816] font-mono tabular-nums inline-flex items-center gap-1.5">
-            <Phone className="w-3.5 h-3.5 text-[#667570]" />
+          <p className="text-[13.5px] text-[#3A1C4A] font-mono tabular-nums inline-flex items-center gap-1.5">
+            <Phone className="w-3.5 h-3.5 text-[#7C5A8E]" />
             {referral.patient.phone}
           </p>
           {referral.patient.abhaId && (
-            <p className="text-[12.5px] text-[#667570] font-mono tabular-nums">
+            <p className="text-[12.5px] text-[#7C5A8E] font-mono tabular-nums">
               ABHA ID: {referral.patient.abhaId}
             </p>
           )}
         </div>
 
         <div className="md:pl-8 space-y-1.5">
-          <p className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#43524E]">
+          <p className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#62317B]">
             <Stethoscope className="w-4 h-4" />
             Referring clinician
           </p>
-          <h3 className="font-display font-bold text-[20px] text-[#111816] pt-1">
+          <h3 className="font-display font-bold text-[20px] text-[#3A1C4A] pt-1">
             {referral.referringDoctor.fullName}
           </h3>
-          <p className="text-[13.5px] text-[#43524E]">
+          <p className="text-[13.5px] text-[#62317B]">
             {referral.referringDoctor.facilityName} · {referral.referringDoctor.city}
           </p>
           {referral.referringDoctor.phone && (
-            <p className="text-[13.5px] text-[#111816] font-mono tabular-nums inline-flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-[#667570]" />
+            <p className="text-[13.5px] text-[#3A1C4A] font-mono tabular-nums inline-flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-[#7C5A8E]" />
               {referral.referringDoctor.phone}
             </p>
           )}
@@ -630,34 +630,34 @@ export function ProviderCaseDetailPage({
       </div>
 
       {referral.shortMessage && (
-        <div className="bg-[#E5F0EE] rounded-2xl p-5">
-          <p className="text-[12.5px] font-semibold text-[#0D5C54] inline-flex items-center gap-1.5">
+        <div className="bg-[#F2E7F9] rounded-2xl p-5">
+          <p className="text-[12.5px] font-semibold text-[#62317B] inline-flex items-center gap-1.5">
             <MessageSquare className="w-4 h-4" />
             Message from referring clinician
           </p>
-          <p className="mt-1.5 text-[15px] text-[#111816] leading-relaxed">{referral.shortMessage}</p>
+          <p className="mt-1.5 text-[15px] text-[#3A1C4A] leading-relaxed">{referral.shortMessage}</p>
         </div>
       )}
 
       <div className="space-y-6">
         <div>
-          <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+          <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
             Clinical history and findings
           </h3>
-          <p className="mt-2 text-[15px] text-[#2B3A36] leading-relaxed">{referral.clinicalNotes}</p>
+          <p className="mt-2 text-[15px] text-[#4E2662] leading-relaxed">{referral.clinicalNotes}</p>
         </div>
 
         {prescriptionUrl && (
-          <div className="pt-6 border-t border-[#D3DDD9]">
-            <p className="text-[13px] font-medium text-[#43524E] mb-3 inline-flex items-center gap-1.5">
-              <FileImage className="w-4 h-4 text-[#0D5C54]" />
+          <div className="pt-6 border-t border-[#E2D5EA]">
+            <p className="text-[13px] font-medium text-[#62317B] mb-3 inline-flex items-center gap-1.5">
+              <FileImage className="w-4 h-4 text-[#62317B]" />
               Prescription document (15-min signed URL)
             </p>
             <div className="flex flex-col sm:flex-row items-start gap-4">
               <button
                 type="button"
                 onClick={() => setLightboxOpen(true)}
-                className="rounded-xl overflow-hidden border border-[#D3DDD9] max-w-xs hover:border-[#0D5C54] transition-colors"
+                className="rounded-xl overflow-hidden border border-[#E2D5EA] max-w-xs hover:border-[#62317B] transition-colors"
               >
                 <img
                   src={prescriptionUrl}
@@ -678,9 +678,9 @@ export function ProviderCaseDetailPage({
         )}
 
         {referral.closureSummary && (
-          <div className="p-5 rounded-2xl bg-[#E6F4ED]/70 border border-[#C3E5D4]">
+          <div className="p-5 rounded-2xl bg-[#E6F4ED]/70 border border-[#B97DDC]">
             <p className="text-[12.5px] font-semibold text-[#0E6B47]">Closed-loop outcome summary</p>
-            <p className="mt-1 text-[14.5px] text-[#111816]">{referral.closureSummary}</p>
+            <p className="mt-1 text-[14.5px] text-[#3A1C4A]">{referral.closureSummary}</p>
           </div>
         )}
       </div>
@@ -688,9 +688,9 @@ export function ProviderCaseDetailPage({
       {showClosureForm && (
         <form
           onSubmit={handleCloseReferral}
-          className="bg-white border border-[#D3DDD9] rounded-2xl p-6 space-y-4"
+          className="bg-white border border-[#E2D5EA] rounded-2xl p-6 space-y-4"
         >
-          <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+          <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
             Submit closure summary
           </h3>
           <textarea
@@ -712,7 +712,7 @@ export function ProviderCaseDetailPage({
             <button
               type="submit"
               disabled={saving}
-              className="ts-button !bg-[#0E6B47]"
+              className="ts-button !bg-[#62317B]"
             >
               <span>{saving ? 'Closing...' : 'Complete and close'}</span>
             </button>

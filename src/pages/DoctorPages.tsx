@@ -82,10 +82,10 @@ export function DoctorDashboardPage({
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
             {workspace === '/doctor' ? 'Referring clinician console' : 'Sent referrals'}
           </h2>
-          <p className="text-[15px] text-[#43524E] mt-1.5">
+          <p className="text-[15px] text-[#62317B] mt-1.5">
             Track live broadcast pools, specialist confirmations, and closed-loop patient outcomes.
           </p>
         </div>
@@ -100,50 +100,50 @@ export function DoctorDashboardPage({
       </div>
 
       {/* Open KPI Strip */}
-      <div className="py-7 border-y border-[#D3DDD9] grid grid-cols-2 lg:grid-cols-4 gap-y-6 gap-x-6 lg:divide-x divide-[#D3DDD9]">
+      <div className="py-7 border-y border-[#E2D5EA] grid grid-cols-2 lg:grid-cols-4 gap-y-6 gap-x-6 lg:divide-x divide-[#E2D5EA]">
         <div className="lg:pr-6">
           <p className="font-mono tabular-nums text-[clamp(1.8rem,2.8vw,2.5rem)] font-medium text-[#9A5508] leading-none">
             {activeBroadcasts}
           </p>
-          <p className="mt-2 text-[13.5px] text-[#43524E]">Active broadcasts</p>
+          <p className="mt-2 text-[13.5px] text-[#62317B]">Active broadcasts</p>
         </div>
         <div className="lg:px-6">
-          <p className="font-mono tabular-nums text-[clamp(1.8rem,2.8vw,2.5rem)] font-medium text-[#0E6B47] leading-none">
+          <p className="font-mono tabular-nums text-[clamp(1.8rem,2.8vw,2.5rem)] font-medium text-[#62317B] leading-none">
             {acceptedToday}
           </p>
-          <p className="mt-2 text-[13.5px] text-[#43524E]">Accepted / confirmed</p>
+          <p className="mt-2 text-[13.5px] text-[#62317B]">Accepted / confirmed</p>
         </div>
         <div className="lg:px-6">
-          <p className="font-mono tabular-nums text-[clamp(1.8rem,2.8vw,2.5rem)] font-medium text-[#111816] leading-none">
+          <p className="font-mono tabular-nums text-[clamp(1.8rem,2.8vw,2.5rem)] font-medium text-[#3A1C4A] leading-none">
             {awaitingClosure}
           </p>
-          <p className="mt-2 text-[13.5px] text-[#43524E]">Awaiting closure</p>
+          <p className="mt-2 text-[13.5px] text-[#62317B]">Awaiting closure</p>
         </div>
         <div className="lg:pl-6">
-          <p className="font-mono tabular-nums text-[clamp(1.8rem,2.8vw,2.5rem)] font-medium text-[#111816] leading-none">
-            {medianAcceptMin} <span className="text-[15px] text-[#667570]">min</span>
+          <p className="font-mono tabular-nums text-[clamp(1.8rem,2.8vw,2.5rem)] font-medium text-[#3A1C4A] leading-none">
+            {medianAcceptMin} <span className="text-[15px] text-[#7C5A8E]">min</span>
           </p>
-          <p className="mt-2 text-[13.5px] text-[#43524E]">Median accept time</p>
+          <p className="mt-2 text-[13.5px] text-[#62317B]">Median accept time</p>
         </div>
       </div>
 
       {/* Outbound Referrals Ledger */}
       <section className="space-y-4">
         <div className="flex items-baseline justify-between">
-          <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+          <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
             Outbound referrals
           </h3>
-          <span className="text-[12.5px] font-mono tabular-nums text-[#667570]">
+          <span className="text-[12.5px] font-mono tabular-nums text-[#7C5A8E]">
             {referrals.length} records
           </span>
         </div>
 
-        <div className="bg-white border border-[#D3DDD9] rounded-2xl overflow-hidden">
+        <div className="bg-white border border-[#E2D5EA] rounded-2xl overflow-hidden">
           {loading ? (
-            <div className="p-10 text-center text-sm text-[#667570]">Loading referrals...</div>
+            <div className="p-10 text-center text-sm text-[#7C5A8E]">Loading referrals...</div>
           ) : referrals.length === 0 ? (
             <div className="p-12 text-center space-y-4">
-              <p className="text-[15px] text-[#43524E]">No referrals initiated yet.</p>
+              <p className="text-[15px] text-[#62317B]">No referrals initiated yet.</p>
               <button
                 type="button"
                 onClick={() => onNavigate(`${workspace}/referrals/new`)}
@@ -156,7 +156,7 @@ export function DoctorDashboardPage({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#DCE5E1] bg-[#F1F5F3] text-[12px] font-medium text-[#43524E]">
+                  <tr className="border-b border-[#EAE0F0] bg-[#F8F4FA] text-[12px] font-medium text-[#62317B]">
                     <th className="py-3.5 px-5">Code</th>
                     <th className="py-3.5 px-4">Patient</th>
                     <th className="py-3.5 px-4">Specialty</th>
@@ -167,31 +167,31 @@ export function DoctorDashboardPage({
                     <th className="py-3.5 px-5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E7EEEC] text-[14px]">
+                <tbody className="divide-y divide-[#EFE7F4] text-[14px]">
                   {referrals.map((r) => (
-                    <tr key={r.id} className="hover:bg-[#F5F7F6]/80 transition-colors">
-                      <td className="py-4 px-5 font-mono tabular-nums text-[12.5px] font-medium text-[#111816] whitespace-nowrap">
+                    <tr key={r.id} className="hover:bg-[#FAF7FC]/80 transition-colors">
+                      <td className="py-4 px-5 font-mono tabular-nums text-[12.5px] font-medium text-[#3A1C4A] whitespace-nowrap">
                         {r.referralCode}
                       </td>
                       <td className="py-4 px-4">
-                        <p className="font-medium text-[#111816]">{r.patient.fullName}</p>
-                        <p className="text-[12px] text-[#667570]">
+                        <p className="font-medium text-[#3A1C4A]">{r.patient.fullName}</p>
+                        <p className="text-[12px] text-[#7C5A8E]">
                           {r.patient.age}
                           {r.patient.sex[0]} · {r.patient.city}
                         </p>
                       </td>
-                      <td className="py-4 px-4 text-[#43524E]">{r.specialty}</td>
+                      <td className="py-4 px-4 text-[#62317B]">{r.specialty}</td>
                       <td className="py-4 px-4">
                         <UrgencyBadge urgency={r.urgency} />
                       </td>
                       <td className="py-4 px-4">
                         <StatusBadge status={r.status} />
                       </td>
-                      <td className="py-4 px-4 text-[12.5px] text-[#43524E]">
+                      <td className="py-4 px-4 text-[12.5px] text-[#62317B]">
                         {r.status === 'BROADCASTING' ? (
                           <div className="space-y-0.5">
                             <CountdownTimer deadlineIso={r.responseDeadlineAt} compact />
-                            <p className="text-[#667570]">
+                            <p className="text-[#7C5A8E]">
                               Wave {r.currentWave} · {r.offerStats.notified} notified ·{' '}
                               {r.offerStats.viewed} viewed
                             </p>
@@ -199,7 +199,7 @@ export function DoctorDashboardPage({
                         ) : r.status === 'EMERGENCY_BYPASS' ? (
                           <span className="text-[#A62626] font-medium">Direct handover</span>
                         ) : (
-                          <span className="text-[#667570]">
+                          <span className="text-[#7C5A8E]">
                             {r.offerStats.notified} notified · {r.offerStats.declined} declined
                           </span>
                         )}
@@ -207,13 +207,13 @@ export function DoctorDashboardPage({
                       <td className="py-4 px-4 text-[13px]">
                         {r.assignedDoctor ? (
                           <div>
-                            <p className="font-medium text-[#111816]">{r.assignedDoctor.fullName}</p>
-                            <p className="text-[12px] text-[#667570] truncate max-w-[180px]">
+                            <p className="font-medium text-[#3A1C4A]">{r.assignedDoctor.fullName}</p>
+                            <p className="text-[12px] text-[#7C5A8E] truncate max-w-[180px]">
                               {r.assignedDoctor.facilityName}
                             </p>
                           </div>
                         ) : (
-                          <span className="text-[#8FA19B]">Pending confirmation</span>
+                          <span className="text-[#9D78B4]">Pending confirmation</span>
                         )}
                       </td>
                       <td className="py-4 px-5 text-right">
@@ -373,33 +373,33 @@ export function NewReferralPage({
         <button
           type="button"
           onClick={() => onNavigate(workspace === '/doctor' ? '/doctor/dashboard' : '/provider/sent')}
-          className="mt-1 p-2 rounded-full border border-[#CFDAD5] bg-white text-[#43524E] hover:text-[#111816] hover:bg-[#EBF1EE] transition-colors"
+          className="mt-1 p-2 rounded-full border border-[#D7C7E1] bg-white text-[#62317B] hover:text-[#3A1C4A] hover:bg-[#F3ECF7] transition-colors"
           aria-label="Back to dashboard"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
-          <h2 className="ts-title text-[clamp(1.6rem,2.8vw,2.2rem)] text-[#111816]">
+          <h2 className="ts-title text-[clamp(1.6rem,2.8vw,2.2rem)] text-[#3A1C4A]">
             Create broadcast referral
           </h2>
-          <p className="text-[14.5px] text-[#43524E] mt-1">
+          <p className="text-[14.5px] text-[#62317B] mt-1">
             Anonymized triage broadcasts first. Patient details and prescription unlock strictly for the claiming specialist.
           </p>
         </div>
       </div>
 
       {/* Patient & Consent */}
-      <section className="pt-7 border-t border-[#D3DDD9] space-y-5">
+      <section className="pt-7 border-t border-[#E2D5EA] space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+          <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
             Patient and explicit consent
           </h3>
-          <div className="inline-flex items-center gap-1 p-1 bg-[#EBF1EE] rounded-full">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#F3ECF7] rounded-full">
             <button
               type="button"
               onClick={() => setPatientMode('id')}
               className={`px-3.5 py-1 text-[12.5px] font-medium rounded-full transition-colors ${
-                patientMode === 'id' ? 'bg-white text-[#111816]' : 'text-[#43524E]'
+                patientMode === 'id' ? 'bg-white text-[#3A1C4A]' : 'text-[#62317B]'
               }`}
             >
               Patient ID
@@ -409,7 +409,7 @@ export function NewReferralPage({
               disabled={patients.length === 0}
               onClick={() => setPatientMode('existing')}
               className={`px-3.5 py-1 text-[12.5px] font-medium rounded-full transition-colors ${
-                patientMode === 'existing' ? 'bg-white text-[#111816]' : 'text-[#43524E]'
+                patientMode === 'existing' ? 'bg-white text-[#3A1C4A]' : 'text-[#62317B]'
               }`}
             >
               Existing patient
@@ -418,7 +418,7 @@ export function NewReferralPage({
               type="button"
               onClick={() => setPatientMode('new')}
               className={`px-3.5 py-1 text-[12.5px] font-medium rounded-full transition-colors ${
-                patientMode === 'new' ? 'bg-white text-[#111816]' : 'text-[#43524E]'
+                patientMode === 'new' ? 'bg-white text-[#3A1C4A]' : 'text-[#62317B]'
               }`}
             >
               New patient
@@ -427,7 +427,7 @@ export function NewReferralPage({
         </div>
 
         {patientMode === 'id' ? (
-          <label className="block text-[13px] font-medium text-[#43524E]">
+          <label className="block text-[13px] font-medium text-[#62317B]">
             Patient ID shared with you
             <input
               type="text"
@@ -508,28 +508,28 @@ export function NewReferralPage({
           </div>
         )}
 
-        <label className="flex items-start gap-3 p-4 rounded-xl bg-[#EDF2EF] cursor-pointer">
+        <label className="flex items-start gap-3 p-4 rounded-xl bg-[#F6F1FA] cursor-pointer">
           <input
             type="checkbox"
             checked={consentGiven}
             onChange={(e) => setConsentGiven(e.target.checked)}
-            className="mt-0.5 w-4 h-4 accent-[#0D5C54]"
+            className="mt-0.5 w-4 h-4 accent-[#62317B]"
           />
-          <span className="text-[13px] text-[#2B3A36] leading-relaxed">
+          <span className="text-[13px] text-[#4E2662] leading-relaxed">
             <strong>Patient consent recorded:</strong> Patient or authorized representative consents to sharing an anonymized triage summary during broadcast and unlocking full clinical notes and prescription solely for the confirmed receiving specialist.
           </span>
         </label>
       </section>
 
       {/* Clinical Details & Urgency */}
-      <section className="pt-7 border-t border-[#D3DDD9] space-y-5">
-        <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+      <section className="pt-7 border-t border-[#E2D5EA] space-y-5">
+        <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
           Specialty and urgency
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+            <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
               Target specialty
             </label>
             <select
@@ -548,10 +548,10 @@ export function NewReferralPage({
           </div>
 
           <div>
-            <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+            <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
               Clinical urgency
             </label>
-            <div className="grid grid-cols-3 gap-1 p-1 bg-[#EBF1EE] rounded-full">
+            <div className="grid grid-cols-3 gap-1 p-1 bg-[#F3ECF7] rounded-full">
               {(['ROUTINE', 'URGENT', 'EMERGENCY'] as ReferralUrgency[]).map((u) => (
                 <button
                   key={u}
@@ -565,8 +565,8 @@ export function NewReferralPage({
                     urgency === u
                       ? u === 'EMERGENCY'
                         ? 'bg-[#A62626] text-white'
-                        : 'bg-[#111816] text-white'
-                      : 'text-[#43524E] hover:text-[#111816]'
+                        : 'bg-[#3A1C4A] text-white'
+                      : 'text-[#62317B] hover:text-[#3A1C4A]'
                   }`}
                 >
                   {u === 'ROUTINE' ? 'Routine' : u === 'URGENT' ? 'Urgent' : 'Emergency'}
@@ -577,7 +577,7 @@ export function NewReferralPage({
         </div>
 
         <div>
-          <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+          <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
             Anonymized triage summary (visible to pool, no name or phone)
           </label>
           <input
@@ -591,7 +591,7 @@ export function NewReferralPage({
         </div>
 
         <div>
-          <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+          <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
             Full clinical notes (unlocked only after acceptance)
           </label>
           <textarea
@@ -606,8 +606,8 @@ export function NewReferralPage({
       </section>
 
       {/* Prescription Image & Optional Message */}
-      <section className="pt-7 border-t border-[#D3DDD9] space-y-5">
-        <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+      <section className="pt-7 border-t border-[#E2D5EA] space-y-5">
+        <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
           Prescription document and note
         </h3>
 
@@ -629,12 +629,12 @@ export function NewReferralPage({
           />
 
           {!prescriptionPreview ? (
-            <div className="border border-dashed border-[#B7C6C0] rounded-2xl p-8 text-center bg-white">
-              <UploadCloud className="w-7 h-7 text-[#667570] mx-auto mb-2.5" />
-              <p className="text-[14.5px] font-medium text-[#111816]">
+            <div className="border border-dashed border-[#B99DC9] rounded-2xl p-8 text-center bg-white">
+              <UploadCloud className="w-7 h-7 text-[#7C5A8E] mx-auto mb-2.5" />
+              <p className="text-[14.5px] font-medium text-[#3A1C4A]">
                 Upload or capture a clear photo of the prescription
               </p>
-              <p className="text-[12.5px] text-[#667570] mt-1">
+              <p className="text-[12.5px] text-[#7C5A8E] mt-1">
                 JPEG, PNG, or WebP up to 5 MB. Compressed automatically and never shown to unchosen doctors.
               </p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
@@ -657,16 +657,16 @@ export function NewReferralPage({
               </div>
             </div>
           ) : (
-            <div className="bg-white border border-[#D3DDD9] rounded-2xl p-4 flex items-center justify-between gap-4">
+            <div className="bg-white border border-[#E2D5EA] rounded-2xl p-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
                 <img
                   src={prescriptionPreview}
                   alt="Prescription preview"
-                  className="w-16 h-20 object-cover rounded-lg border border-[#D3DDD9] bg-white shrink-0"
+                  className="w-16 h-20 object-cover rounded-lg border border-[#E2D5EA] bg-white shrink-0"
                 />
                 <div className="min-w-0">
-                  <p className="text-[14.5px] font-medium text-[#111816]">Prescription attached</p>
-                  <p className="text-[12px] font-mono tabular-nums text-[#667570] mt-0.5">
+                  <p className="text-[14.5px] font-medium text-[#3A1C4A]">Prescription attached</p>
+                  <p className="text-[12px] font-mono tabular-nums text-[#7C5A8E] mt-0.5">
                     JPEG · {prescriptionSizeLabel}
                   </p>
                 </div>
@@ -685,7 +685,7 @@ export function NewReferralPage({
                     setPrescriptionPreview(null);
                     setPrescriptionMime(null);
                   }}
-                  className="p-2 rounded-full border border-[#D3DDD9] bg-white text-[#A62626] hover:bg-[#FCEBEC]"
+                  className="p-2 rounded-full border border-[#E2D5EA] bg-white text-[#A62626] hover:bg-[#FCEBEC]"
                   aria-label="Remove prescription image"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -698,10 +698,10 @@ export function NewReferralPage({
 
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-[13px] font-medium text-[#43524E]">
+            <label className="text-[13px] font-medium text-[#62317B]">
               Optional short message to receiving specialist
             </label>
-            <span className="text-[12px] font-mono tabular-nums text-[#667570]">
+            <span className="text-[12px] font-mono tabular-nums text-[#7C5A8E]">
               {shortMessage.length} / 500
             </span>
           </div>
@@ -718,19 +718,19 @@ export function NewReferralPage({
 
       {/* Broadcast Targeting */}
       {urgency !== 'EMERGENCY' && (
-        <section className="pt-7 border-t border-[#D3DDD9] space-y-5">
+        <section className="pt-7 border-t border-[#E2D5EA] space-y-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+            <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
               Broadcast targeting
             </h3>
-            <span className="text-[13px] font-medium text-[#0D5C54]">
+            <span className="text-[13px] font-medium text-[#62317B]">
               Matches {matchingPool.length} verified {specialty} specialists
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">Target city</label>
+              <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">Target city</label>
               <select
                 value={targetCity}
                 onChange={(e) => setTargetCity(e.target.value)}
@@ -745,7 +745,7 @@ export function NewReferralPage({
             </div>
 
             <div>
-              <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+              <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
                 Radius: <span className="font-mono tabular-nums">{targetRadiusKm >= 500 ? 'All India' : `${targetRadiusKm} km`}</span>
               </label>
               <input
@@ -755,12 +755,12 @@ export function NewReferralPage({
                 step={5}
                 value={targetRadiusKm}
                 onChange={(e) => setTargetRadiusKm(Number(e.target.value))}
-                className="w-full accent-[#0D5C54] mt-3"
+                className="w-full accent-[#62317B] mt-3"
               />
             </div>
 
             <div>
-              <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+              <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
                 Fallback timer
               </label>
               <select
@@ -789,18 +789,18 @@ export function NewReferralPage({
                 onClick={() => setBroadcastMode(m.id)}
                 className={`p-3.5 rounded-xl border text-left transition-colors ${
                   broadcastMode === m.id
-                    ? 'border-[#0D5C54] bg-[#E5F0EE]/70'
-                    : 'border-[#D3DDD9] bg-white hover:bg-[#EDF2EF]/60'
+                    ? 'border-[#62317B] bg-[#F2E7F9]/70'
+                    : 'border-[#E2D5EA] bg-white hover:bg-[#F6F1FA]/60'
                 }`}
               >
-                <p className="text-[13.5px] font-semibold text-[#111816]">{m.label}</p>
-                <p className="text-[12px] text-[#667570] mt-0.5">{m.sub}</p>
+                <p className="text-[13.5px] font-semibold text-[#3A1C4A]">{m.label}</p>
+                <p className="text-[12px] text-[#7C5A8E] mt-0.5">{m.sub}</p>
               </button>
             ))}
           </div>
 
           {broadcastMode === 'WAVE_BASED' && (
-            <div className="flex items-center gap-3 text-[13px] text-[#43524E]">
+            <div className="flex items-center gap-3 text-[13px] text-[#62317B]">
               <span>Wave 1 batch size:</span>
               <input
                 type="number"
@@ -815,9 +815,9 @@ export function NewReferralPage({
           )}
 
           {broadcastMode === 'MANUAL_POOL' && (
-            <div className="bg-white border border-[#D3DDD9] rounded-xl p-3.5 max-h-48 overflow-y-auto space-y-2">
+            <div className="bg-white border border-[#E2D5EA] rounded-xl p-3.5 max-h-48 overflow-y-auto space-y-2">
               {doctors.map((d) => (
-                <label key={d.id} className="flex items-center gap-2.5 text-[13px] text-[#43524E] cursor-pointer">
+                <label key={d.id} className="flex items-center gap-2.5 text-[13px] text-[#62317B] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={manualDoctorIds.includes(d.id)}
@@ -825,10 +825,10 @@ export function NewReferralPage({
                       if (e.target.checked) setManualDoctorIds([...manualDoctorIds, d.id]);
                       else setManualDoctorIds(manualDoctorIds.filter((id) => id !== d.id));
                     }}
-                    className="accent-[#0D5C54]"
+                    className="accent-[#62317B]"
                   />
-                  <span className="font-medium text-[#111816]">{d.fullName}</span>
-                  <span className="text-[#667570]">
+                  <span className="font-medium text-[#3A1C4A]">{d.fullName}</span>
+                  <span className="text-[#7C5A8E]">
                     ({d.specialty} · {d.facilityName})
                   </span>
                 </label>
@@ -954,7 +954,7 @@ export function LiveBroadcastRoomPage({
   };
 
   if (!referral) {
-    return <div className="p-10 text-center text-sm text-[#667570]">Loading live broadcast room...</div>;
+    return <div className="p-10 text-center text-sm text-[#7C5A8E]">Loading live broadcast room...</div>;
   }
 
   return (
@@ -964,20 +964,20 @@ export function LiveBroadcastRoomPage({
           <button
             type="button"
             onClick={() => onNavigate(workspace === '/doctor' ? '/doctor/dashboard' : '/provider/sent')}
-            className="mt-1 p-2 rounded-full border border-[#CFDAD5] bg-white text-[#43524E] hover:text-[#111816]"
+            className="mt-1 p-2 rounded-full border border-[#D7C7E1] bg-white text-[#62317B] hover:text-[#3A1C4A]"
             aria-label="Back to dashboard"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="font-display font-bold text-[22px] text-[#111816] font-mono tabular-nums">
+              <h2 className="font-display font-bold text-[22px] text-[#3A1C4A] font-mono tabular-nums">
                 {referral.referralCode}
               </h2>
               <StatusBadge status={referral.status} />
               <UrgencyBadge urgency={referral.urgency} />
             </div>
-            <p className="text-[13.5px] text-[#43524E] mt-1">
+            <p className="text-[13.5px] text-[#62317B] mt-1">
               {referral.specialty} · {referral.patient.fullName} ({referral.patient.age}y {referral.patient.sex},{' '}
               {referral.patient.city})
             </p>
@@ -994,7 +994,7 @@ export function LiveBroadcastRoomPage({
               type="button"
               onClick={handleSimulateTimeout}
               disabled={simulating}
-              className="px-3.5 py-1.5 rounded-full bg-[#34429E] hover:bg-[#27337E] text-white text-[12px] font-medium whitespace-nowrap transition-colors"
+              className="px-3.5 py-1.5 rounded-full bg-[#C86774] hover:bg-[#A84E5A] text-white text-[12px] font-medium whitespace-nowrap transition-colors"
             >
               {simulating ? 'Updating...' : 'Simulate timeout'}
             </button>
@@ -1003,100 +1003,100 @@ export function LiveBroadcastRoomPage({
       </div>
 
       {/* Live Funnel Strip */}
-      <div className="py-6 border-y border-[#D3DDD9] grid grid-cols-2 lg:grid-cols-4 gap-6 lg:divide-x divide-[#D3DDD9]">
+      <div className="py-6 border-y border-[#E2D5EA] grid grid-cols-2 lg:grid-cols-4 gap-6 lg:divide-x divide-[#E2D5EA]">
         <div className="lg:pr-6">
-          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#111816] leading-none">
+          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#3A1C4A] leading-none">
             {referral.offerStats.notified}
           </p>
-          <p className="mt-1.5 text-[13px] text-[#43524E]">Doctors notified</p>
+          <p className="mt-1.5 text-[13px] text-[#62317B]">Doctors notified</p>
         </div>
         <div className="lg:px-6">
-          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#0D5C54] leading-none">
+          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#62317B] leading-none">
             {referral.offerStats.viewed}
           </p>
-          <p className="mt-1.5 text-[13px] text-[#43524E]">Offers viewed</p>
+          <p className="mt-1.5 text-[13px] text-[#62317B]">Offers viewed</p>
         </div>
         <div className="lg:px-6">
-          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#43524E] leading-none">
+          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#62317B] leading-none">
             {referral.offerStats.declined}
           </p>
-          <p className="mt-1.5 text-[13px] text-[#43524E]">Declined</p>
+          <p className="mt-1.5 text-[13px] text-[#62317B]">Declined</p>
         </div>
         <div className="lg:pl-6">
           <p className="font-mono tabular-nums text-[2rem] font-medium text-[#9A5508] leading-none">
             {referral.offerStats.infoRequested}
           </p>
-          <p className="mt-1.5 text-[13px] text-[#43524E]">Info requested</p>
+          <p className="mt-1.5 text-[13px] text-[#62317B]">Info requested</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <div className="lg:col-span-7 space-y-8">
           {referral.assignedDoctor ? (
-            <div className="bg-[#E6F4ED]/65 border border-[#C3E5D4] rounded-2xl p-6 space-y-2">
-              <div className="flex items-center gap-2 text-[#0E6B47] text-[13px] font-semibold">
+            <div className="bg-[#F3E9FA]/65 border border-[#B97DDC] rounded-2xl p-6 space-y-2">
+              <div className="flex items-center gap-2 text-[#62317B] text-[13px] font-semibold">
                 <UserCheck className="w-4 h-4" />
                 Receiving specialist confirmed
               </div>
-              <h3 className="font-display font-bold text-[20px] text-[#111816]">
+              <h3 className="font-display font-bold text-[20px] text-[#3A1C4A]">
                 {referral.assignedDoctor.fullName}
               </h3>
-              <p className="text-[14px] text-[#2B3A36]">
+              <p className="text-[14px] text-[#4E2662]">
                 {referral.assignedDoctor.specialty} · {referral.assignedDoctor.facilityName}
               </p>
-              <p className="text-[13px] text-[#43524E]">
+              <p className="text-[13px] text-[#62317B]">
                 {referral.assignedDoctor.facilityAddress} ·{' '}
                 <span className="font-mono tabular-nums">{referral.assignedDoctor.phone}</span>
               </p>
               {referral.closureSummary && (
-                <div className="mt-3 pt-3 border-t border-[#C3E5D4]">
-                  <p className="text-[12.5px] font-semibold text-[#0E6B47]">Outcome summary</p>
-                  <p className="text-[14px] text-[#111816] mt-1">{referral.closureSummary}</p>
+                <div className="mt-3 pt-3 border-t border-[#B97DDC]">
+                  <p className="text-[12.5px] font-semibold text-[#62317B]">Outcome summary</p>
+                  <p className="text-[14px] text-[#3A1C4A] mt-1">{referral.closureSummary}</p>
                 </div>
               )}
             </div>
           ) : referral.status === 'PATIENT_CHOICE_OPEN' ? (
-            <div className="bg-[#EAEDFB] border border-[#CFD6F0] rounded-2xl p-6">
-              <p className="text-[15px] font-semibold text-[#232D72]">
+            <div className="bg-[#FFF0EE] border border-[#FFC8C4] rounded-2xl p-6">
+              <p className="text-[15px] font-semibold text-[#62317B]">
                 Patient-choice fallback unlocked
               </p>
-              <p className="text-[13.5px] text-[#353F7A] mt-1">
+              <p className="text-[13.5px] text-[#7B3F4A] mt-1">
                 Zero specialists confirmed before the deadline. The patient can now choose their preferred verified specialist directly in the Patient Portal.
               </p>
             </div>
           ) : null}
 
           <div className="space-y-5">
-            <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+            <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
               Clinical package
             </h3>
-            <div className="space-y-4 divide-y divide-[#E3EBE7]">
+            <div className="space-y-4 divide-y divide-[#EFE7F4]">
               <div className="pt-1">
-                <p className="text-[12.5px] text-[#667570]">Anonymized broadcast summary</p>
-                <p className="text-[15px] text-[#111816] mt-1">{referral.triageSummary}</p>
+                <p className="text-[12.5px] text-[#7C5A8E]">Anonymized broadcast summary</p>
+                <p className="text-[15px] text-[#3A1C4A] mt-1">{referral.triageSummary}</p>
               </div>
               <div className="pt-4">
-                <p className="text-[12.5px] text-[#667570]">Full clinical notes</p>
-                <p className="text-[15px] text-[#111816] mt-1 leading-relaxed">{referral.clinicalNotes}</p>
+                <p className="text-[12.5px] text-[#7C5A8E]">Full clinical notes</p>
+                <p className="text-[15px] text-[#3A1C4A] mt-1 leading-relaxed">{referral.clinicalNotes}</p>
               </div>
               {referral.shortMessage && (
                 <div className="pt-4">
-                  <p className="text-[12.5px] text-[#0D5C54] font-medium inline-flex items-center gap-1.5">
+                  <p className="text-[12.5px] text-[#62317B] font-medium inline-flex items-center gap-1.5">
                     <MessageSquare className="w-3.5 h-3.5" />
                     Message to receiving specialist
                   </p>
-                  <p className="text-[15px] text-[#111816] mt-1">{referral.shortMessage}</p>
+                  <p className="text-[15px] text-[#3A1C4A] mt-1">{referral.shortMessage}</p>
                 </div>
               )}
               {prescriptionUrl && (
                 <div className="pt-4">
-                  <p className="text-[12.5px] text-[#667570] mb-2.5">
+                  <p className="text-[12.5px] text-[#7C5A8E] mb-2.5">
                     Prescription image (signed access)
                   </p>
                   <button
                     type="button"
                     onClick={() => setLightboxOpen(true)}
-                    className="rounded-xl overflow-hidden border border-[#D3DDD9] block max-w-xs hover:border-[#0D5C54] transition-colors"
+                    className="rounded-xl overflow-hidden border border-[#E2D5EA] block max-w-xs hover:border-[#62317B] transition-colors"
                   >
                     <img
                       src={prescriptionUrl}
@@ -1104,7 +1104,7 @@ export function LiveBroadcastRoomPage({
                       referrerPolicy="no-referrer"
                       className="w-full h-44 object-cover"
                     />
-                    <span className="block py-2 px-3 bg-white border-t border-[#E3EBE7] text-[12.5px] font-medium text-[#0D5C54] text-left">
+                    <span className="block py-2 px-3 bg-white border-t border-[#EFE7F4] text-[12.5px] font-medium text-[#62317B] text-left">
                       Open lightbox viewer
                     </span>
                   </button>
@@ -1115,22 +1115,22 @@ export function LiveBroadcastRoomPage({
         </div>
 
         {/* Audit Timeline */}
-        <aside className="lg:col-span-5 lg:border-l border-[#D3DDD9] lg:pl-8">
-          <h3 className="font-display font-semibold text-[18px] text-[#111816] mb-5">
+        <aside className="lg:col-span-5 lg:border-l border-[#E2D5EA] lg:pl-8">
+          <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A] mb-5">
             Audit timeline
           </h3>
           <ol className="space-y-5">
             {events.map((ev) => (
-              <li key={ev.id} className="relative pl-5 border-l border-[#CFDAD5]">
-                <span className="absolute -left-[5px] top-1.5 w-[9px] h-[9px] rounded-full bg-[#0D5C54]" />
-                <p className="text-[13.5px] font-medium text-[#111816] capitalize">
+              <li key={ev.id} className="relative pl-5 border-l border-[#D7C7E1]">
+                <span className="absolute -left-[5px] top-1.5 w-[9px] h-[9px] rounded-full bg-[#62317B]" />
+                <p className="text-[13.5px] font-medium text-[#3A1C4A] capitalize">
                   {ev.eventType.replace(/_/g, ' ').toLowerCase()}
                 </p>
-                <p className="text-[11.5px] font-mono tabular-nums text-[#667570] mt-0.5">
+                <p className="text-[11.5px] font-mono tabular-nums text-[#7C5A8E] mt-0.5">
                   {new Date(ev.createdAt).toLocaleString()} · {ev.actorRole.replace(/_/g, ' ').toLowerCase()}
                 </p>
                 {Object.keys(ev.metadata || {}).length > 0 && (
-                  <p className="text-[12.5px] text-[#43524E] mt-1">
+                  <p className="text-[12.5px] text-[#62317B] mt-1">
                     {Object.entries(ev.metadata)
                       .map(([k, v]) => `${k}: ${String(v)}`)
                       .join(' · ')}

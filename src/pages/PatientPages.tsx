@@ -45,30 +45,30 @@ export function PatientDashboardPage({
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+        <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
           My referrals
         </h2>
-        <p className="text-[14.5px] text-[#43524E] mt-1.5">
+        <p className="text-[14.5px] text-[#62317B] mt-1.5">
           Follow specialist confirmations, review your sharing consent, or choose your own doctor if fallback opens.
         </p>
       </div>
 
       {patientId && (
-        <section className="rounded-2xl border border-[#D3DDD9] p-4">
+        <section className="rounded-2xl border border-[#E2D5EA] p-4">
           <h3 className="text-sm font-semibold">Your patient ID</h3>
-          <p className="mt-1 text-sm text-[#43524E]">Share it with a doctor when you agree to a referral.</p>
+          <p className="mt-1 text-sm text-[#62317B]">Share it with a doctor when you agree to a referral.</p>
           <code className="mt-2 block break-all text-sm">{patientId}</code>
         </section>
       )}
 
       {loading ? (
-        <div className="py-10 text-center text-sm text-[#667570]">Loading your referrals...</div>
+        <div className="py-10 text-center text-sm text-[#7C5A8E]">Loading your referrals...</div>
       ) : referrals.length === 0 ? (
-        <div className="py-16 text-center text-[15px] text-[#667570] border-t border-[#D3DDD9]">
+        <div className="py-16 text-center text-[15px] text-[#7C5A8E] border-t border-[#E2D5EA]">
           You have no active referrals at the moment.
         </div>
       ) : (
-        <div className="divide-y divide-[#D3DDD9] border-t border-[#D3DDD9]">
+        <div className="divide-y divide-[#E2D5EA] border-t border-[#E2D5EA]">
           {referrals.map((r) => (
             <div
               key={r.id}
@@ -76,15 +76,15 @@ export function PatientDashboardPage({
             >
               <div className="space-y-2">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <span className="font-mono tabular-nums text-[12.5px] font-medium text-[#111816]">
+                  <span className="font-mono tabular-nums text-[12.5px] font-medium text-[#3A1C4A]">
                     {r.referralCode}
                   </span>
                   <StatusBadge status={r.status} />
                 </div>
-                <h3 className="font-display font-semibold text-[19px] text-[#111816]">
+                <h3 className="font-display font-semibold text-[19px] text-[#3A1C4A]">
                   {r.specialty} consultation · Referred by {r.referringDoctor.fullName}
                 </h3>
-                <p className="text-[14px] text-[#43524E]">
+                <p className="text-[14px] text-[#62317B]">
                   {r.status === 'BROADCASTING' && (
                     <>
                       Notifying verified {r.specialty} doctors near {r.targetCity} · Window closes in{' '}
@@ -92,7 +92,7 @@ export function PatientDashboardPage({
                     </>
                   )}
                   {r.status === 'PATIENT_CHOICE_OPEN' && (
-                    <span className="text-[#34429E] font-medium">
+                    <span className="text-[#C86774] font-medium">
                       No doctor confirmed in time. You can choose a verified specialist directly now.
                     </span>
                   )}
@@ -109,7 +109,7 @@ export function PatientDashboardPage({
                   <button
                     type="button"
                     onClick={() => onNavigate(`/patient/referrals/${r.id}/choose`)}
-                    className="ts-button !bg-[#34429E]"
+                    className="ts-button !bg-[#C86774]"
                   >
                     <span>Choose doctor</span>
                   </button>
@@ -159,7 +159,7 @@ export function PatientTrackerPage({
   }, [referralId]);
 
   if (!referral) {
-    return <div className="p-10 text-center text-sm text-[#667570]">Loading referral tracker...</div>;
+    return <div className="p-10 text-center text-sm text-[#7C5A8E]">Loading referral tracker...</div>;
   }
 
   const steps = [
@@ -184,45 +184,45 @@ export function PatientTrackerPage({
         <button
           type="button"
           onClick={() => onNavigate('/patient/dashboard')}
-          className="mt-1 p-2 rounded-full border border-[#CFDAD5] bg-white text-[#43524E] hover:text-[#111816]"
+          className="mt-1 p-2 rounded-full border border-[#D7C7E1] bg-white text-[#62317B] hover:text-[#3A1C4A]"
           aria-label="Back to referrals"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h2 className="font-display font-bold text-[22px] text-[#111816] font-mono tabular-nums">
+            <h2 className="font-display font-bold text-[22px] text-[#3A1C4A] font-mono tabular-nums">
               {referral.referralCode}
             </h2>
             <StatusBadge status={referral.status} />
           </div>
-          <p className="text-[13.5px] text-[#667570] mt-0.5">
+          <p className="text-[13.5px] text-[#7C5A8E] mt-0.5">
             {referral.specialty} referral · Initiated by {referral.referringDoctor.fullName}
           </p>
         </div>
       </div>
 
       {/* 5-Step Route Tracker */}
-      <section className="py-7 border-y border-[#D3DDD9]">
-        <h3 className="font-display font-semibold text-[15px] text-[#111816] mb-6">
+      <section className="py-7 border-y border-[#E2D5EA]">
+        <h3 className="font-display font-semibold text-[15px] text-[#3A1C4A] mb-6">
           Referral route
         </h3>
         <div className="relative pl-6 sm:pl-0">
-          <div className="sm:hidden absolute left-[7px] top-3 bottom-3 w-[1.5px] bg-[#C5D2CD]" />
-          <div className="hidden sm:block absolute left-3 right-3 top-[10px] h-[1.5px] bg-[#C5D2CD]" />
+          <div className="sm:hidden absolute left-[7px] top-3 bottom-3 w-[1.5px] bg-[#CCB6DA]" />
+          <div className="hidden sm:block absolute left-3 right-3 top-[10px] h-[1.5px] bg-[#CCB6DA]" />
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-5 sm:gap-3">
             {steps.map((s) => (
               <div key={s.label} className="relative flex sm:flex-col items-center sm:items-start gap-3.5 sm:gap-2.5">
                 <span
                   className={`relative z-10 w-[21px] h-[21px] rounded-full border-2 flex items-center justify-center shrink-0 -ml-[26px] sm:ml-0 ${
                     s.done
-                      ? 'bg-[#0D5C54] border-[#0D5C54]'
-                      : 'bg-[#F5F7F6] border-[#9CB0A9]'
+                      ? 'bg-[#62317B] border-[#62317B]'
+                      : 'bg-[#FAF7FC] border-[#9D78B4]'
                   }`}
                 >
                   {s.done && <span className="w-2 h-2 rounded-full bg-white" />}
                 </span>
-                <p className={`text-[13.5px] ${s.done ? 'font-semibold text-[#111816]' : 'text-[#667570]'}`}>
+                <p className={`text-[13.5px] ${s.done ? 'font-semibold text-[#3A1C4A]' : 'text-[#7C5A8E]'}`}>
                   {s.label}
                 </p>
               </div>
@@ -246,19 +246,19 @@ export function PatientTrackerPage({
       )}
 
       {referral.status === 'PATIENT_CHOICE_OPEN' && (
-        <div className="bg-[#EAEDFB] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="bg-[#FFF0EE] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
-            <h3 className="font-display font-bold text-[19px] text-[#232D72]">
+            <h3 className="font-display font-bold text-[19px] text-[#62317B]">
               You are in control — choose your specialist
             </h3>
-            <p className="text-[14.5px] text-[#353F7A] mt-1">
+            <p className="text-[14.5px] text-[#7B3F4A] mt-1">
               No doctor accepted within the broadcast window. Browse verified {referral.specialty} specialists and confirm your preference directly.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate(`/patient/referrals/${referral.id}/choose`)}
-            className="ts-button !bg-[#34429E] shrink-0"
+            className="ts-button !bg-[#C86774] shrink-0"
           >
             <span>Browse specialists</span>
           </button>
@@ -267,40 +267,40 @@ export function PatientTrackerPage({
 
       {/* Confirmed Destination */}
       {referral.assignedDoctor && (
-        <section className="bg-white border border-[#D3DDD9] rounded-2xl p-7 space-y-5">
+        <section className="bg-white border border-[#E2D5EA] rounded-2xl p-7 space-y-5">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0E6B47]">
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#62317B]">
               <UserCheck className="w-4 h-4" />
               Confirmed specialist and destination
             </span>
-            <span className="text-[12.5px] font-mono tabular-nums text-[#667570]">
-              Code: <strong className="text-[#111816]">{referral.referralCode}</strong>
+            <span className="text-[12.5px] font-mono tabular-nums text-[#7C5A8E]">
+              Code: <strong className="text-[#3A1C4A]">{referral.referralCode}</strong>
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <h3 className="font-display font-bold text-[22px] text-[#111816]">
+              <h3 className="font-display font-bold text-[22px] text-[#3A1C4A]">
                 {referral.assignedDoctor.fullName}
               </h3>
-              <p className="text-[14.5px] text-[#0D5C54] font-medium">
+              <p className="text-[14.5px] text-[#62317B] font-medium">
                 {referral.assignedDoctor.specialty}
               </p>
-              <p className="text-[13.5px] text-[#43524E] mt-3 flex items-start gap-2">
-                <Building2 className="w-4 h-4 text-[#667570] shrink-0 mt-0.5" />
+              <p className="text-[13.5px] text-[#62317B] mt-3 flex items-start gap-2">
+                <Building2 className="w-4 h-4 text-[#7C5A8E] shrink-0 mt-0.5" />
                 <span>{referral.assignedDoctor.facilityName}</span>
               </p>
-              <p className="text-[13.5px] text-[#43524E] mt-1 flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-[#667570] shrink-0 mt-0.5" />
+              <p className="text-[13.5px] text-[#62317B] mt-1 flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-[#7C5A8E] shrink-0 mt-0.5" />
                 <span>{referral.assignedDoctor.facilityAddress}</span>
               </p>
             </div>
             <div className="space-y-2 md:text-right">
-              <p className="text-[12.5px] text-[#667570]">OPD consultation fee</p>
-              <p className="font-mono tabular-nums text-[26px] font-medium text-[#111816]">
+              <p className="text-[12.5px] text-[#7C5A8E]">OPD consultation fee</p>
+              <p className="font-mono tabular-nums text-[26px] font-medium text-[#3A1C4A]">
                 ₹{referral.assignedDoctor.consultationFeeInr}
               </p>
-              <p className="text-[13px] font-mono tabular-nums text-[#43524E] inline-flex items-center gap-1.5">
+              <p className="text-[13px] font-mono tabular-nums text-[#62317B] inline-flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5" />
                 {referral.assignedDoctor.phone}
               </p>
@@ -308,33 +308,33 @@ export function PatientTrackerPage({
           </div>
 
           {referral.closureSummary && (
-            <div className="p-4 rounded-xl bg-[#E6F4ED]/70">
-              <p className="text-[12.5px] font-semibold text-[#0E6B47]">Visit summary</p>
-              <p className="text-[14.5px] text-[#111816] mt-1">{referral.closureSummary}</p>
+            <div className="p-4 rounded-xl bg-[#F3E9FA]/70">
+              <p className="text-[12.5px] font-semibold text-[#62317B]">Visit summary</p>
+              <p className="text-[14.5px] text-[#3A1C4A] mt-1">{referral.closureSummary}</p>
             </div>
           )}
         </section>
       )}
 
       {/* Consent Record */}
-      <section className="pt-6 border-t border-[#D3DDD9] flex items-start justify-between gap-4">
+      <section className="pt-6 border-t border-[#E2D5EA] flex items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <FileCheck2 className="w-5 h-5 text-[#0D5C54] mt-0.5 shrink-0" />
+          <FileCheck2 className="w-5 h-5 text-[#62317B] mt-0.5 shrink-0" />
           <div>
-            <h3 className="font-display font-semibold text-[15px] text-[#111816]">
+            <h3 className="font-display font-semibold text-[15px] text-[#3A1C4A]">
               Consent and data sharing record
             </h3>
-            <p className="text-[13.5px] text-[#43524E] mt-1">
+            <p className="text-[13.5px] text-[#62317B] mt-1">
               Scope: {consent?.scope || 'REFERRAL_AND_PRESCRIPTION_SHARING'} · Your clinical details and prescription unlock strictly for your confirmed specialist.
             </p>
             {consent?.capturedAt && (
-              <p className="text-[12px] font-mono tabular-nums text-[#667570] mt-1">
+              <p className="text-[12px] font-mono tabular-nums text-[#7C5A8E] mt-1">
                 Captured {new Date(consent.capturedAt).toLocaleString()}
               </p>
             )}
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#E6F4ED] text-[#0E6B47] shrink-0">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#F3E9FA] text-[#62317B] shrink-0">
           <ShieldCheck className="w-3.5 h-3.5" />
           Active
         </span>
@@ -403,28 +403,28 @@ export function PatientChooseDoctorPage({
 
   return (
     <div className="space-y-8">
-      <div className="bg-[#EAEDFB] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[#FFF0EE] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display font-bold text-[20px] text-[#232D72]">
+          <h2 className="font-display font-bold text-[20px] text-[#62317B]">
             No doctor accepted within the window — you are in control.
           </h2>
-          <p className="text-[14px] text-[#353F7A] mt-1">
+          <p className="text-[14px] text-[#7B3F4A] mt-1">
             Pick your preferred verified {referral?.specialty || ''} specialist below to lock the referral immediately.
           </p>
         </div>
         <button
           type="button"
           onClick={() => onNavigate(`/patient/referrals/${referralId}`)}
-          className="ts-button-ghost !bg-white !border-[#CFD6F0] shrink-0"
+          className="ts-button-ghost !bg-white !border-[#FFC8C4] shrink-0"
         >
           Back to tracker
         </button>
       </div>
 
       {/* Filters */}
-      <div className="py-4 border-y border-[#D3DDD9] grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+      <div className="py-4 border-y border-[#E2D5EA] grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
         <div className="relative">
-          <Search className="w-4 h-4 text-[#667570] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#7C5A8E] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
@@ -444,7 +444,7 @@ export function PatientChooseDoctorPage({
             </option>
           ))}
         </select>
-        <div className="flex items-center gap-3 px-2 text-[13px] text-[#43524E]">
+        <div className="flex items-center gap-3 px-2 text-[13px] text-[#62317B]">
           <span className="whitespace-nowrap font-mono tabular-nums">Max fee: ₹{maxFee}</span>
           <input
             type="range"
@@ -453,7 +453,7 @@ export function PatientChooseDoctorPage({
             step={100}
             value={maxFee}
             onChange={(e) => setMaxFee(Number(e.target.value))}
-            className="w-full accent-[#0D5C54]"
+            className="w-full accent-[#62317B]"
           />
         </div>
       </div>
@@ -462,28 +462,28 @@ export function PatientChooseDoctorPage({
         {filteredDoctors.map((doc) => (
           <article
             key={doc.id}
-            className="pt-5 border-t border-[#CFDAD5] flex flex-col justify-between gap-4"
+            className="pt-5 border-t border-[#D7C7E1] flex flex-col justify-between gap-4"
           >
             <div>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+                  <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
                     {doc.fullName}
                   </h3>
-                  <p className="text-[13px] text-[#0D5C54] font-medium mt-0.5">
+                  <p className="text-[13px] text-[#62317B] font-medium mt-0.5">
                     {doc.specialty} · {doc.experienceYears} yrs exp
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#E6F4ED] text-[#0E6B47] shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#F3E9FA] text-[#62317B] shrink-0">
                   <ShieldCheck className="w-3 h-3" />
                   Verified
                 </span>
               </div>
-              <p className="text-[13.5px] text-[#43524E] mt-3">{doc.facilityName}</p>
-              <p className="text-[13px] text-[#667570] mt-0.5">
+              <p className="text-[13.5px] text-[#62317B] mt-3">{doc.facilityName}</p>
+              <p className="text-[13px] text-[#7C5A8E] mt-0.5">
                 {doc.city}, {doc.state}
               </p>
-              <p className="mt-3 font-mono tabular-nums text-[13px] font-medium text-[#111816]">
+              <p className="mt-3 font-mono tabular-nums text-[13px] font-medium text-[#3A1C4A]">
                 ₹{doc.consultationFeeInr} · ★ {doc.ratingAvg}
               </p>
             </div>
@@ -501,18 +501,18 @@ export function PatientChooseDoctorPage({
       {/* Confirmation Modal */}
       {confirmDoc && (
         <div
-          className="fixed inset-0 z-50 bg-[#111816]/45 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#3A1C4A]/45 backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget && !submitting) setConfirmDoc(null);
           }}
         >
-          <div className="bg-white border border-[#D3DDD9] rounded-2xl max-w-md w-full p-7 space-y-5">
-            <h3 className="font-display font-bold text-[20px] text-[#111816]">
+          <div className="bg-white border border-[#E2D5EA] rounded-2xl max-w-md w-full p-7 space-y-5">
+            <h3 className="font-display font-bold text-[20px] text-[#3A1C4A]">
               Confirm specialist selection
             </h3>
-            <p className="text-[14.5px] text-[#43524E] leading-relaxed">
-              You are selecting <strong className="text-[#111816]">{confirmDoc.fullName}</strong> at{' '}
-              <strong className="text-[#111816]">{confirmDoc.facilityName}</strong> (OPD fee ₹{confirmDoc.consultationFeeInr}). Your referral records and prescription unlock for their team immediately.
+            <p className="text-[14.5px] text-[#62317B] leading-relaxed">
+              You are selecting <strong className="text-[#3A1C4A]">{confirmDoc.fullName}</strong> at{' '}
+              <strong className="text-[#3A1C4A]">{confirmDoc.facilityName}</strong> (OPD fee ₹{confirmDoc.consultationFeeInr}). Your referral records and prescription unlock for their team immediately.
             </p>
             <div className="flex justify-end gap-2.5 pt-2">
               <button

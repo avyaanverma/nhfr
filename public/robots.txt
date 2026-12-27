@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Allow: /info
+Allow: /workflow
+Allow: /directory
+
+Disallow: /api/
+Disallow: /admin/
+Disallow: /doctor/
+Disallow: /provider/
+Disallow: /patient/
+Disallow: /auth/
+
+Sitemap: https://nhfr.vercel.app/sitemap.xml

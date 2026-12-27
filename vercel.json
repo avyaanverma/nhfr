@@ -15,7 +15,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!api/|assets/|src/assets/|fonts/).*)",
+      "source": "/((?!api/|assets/|src/assets/|fonts/|robots\\.txt$|sitemap\\.xml$).*)",
       "destination": "/index.html"
     }
   ]

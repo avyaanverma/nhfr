@@ -17,6 +17,9 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
 import { PERSONA_OPTIONS } from '../components/layout/AppShell.tsx';
+import { LanguageSwitcher } from '../components/layout/LanguageSwitcher.tsx';
+import { EmergencyTicker } from '../components/layout/EmergencyTicker.tsx';
+import { useLanguage } from '../lib/i18n.tsx';
 import type { DemoPersonaKey, DirectoryDoctor } from '../types/nhfr.ts';
 
 interface PublicStats {
@@ -131,16 +134,17 @@ export function PublicHeader({
   onNavigate: (path: string) => void;
   onSelectPersona: (persona: DemoPersonaKey) => void;
 }) {
-  const [demoMenuOpen, setDemoMenuOpen] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
   const [navMenuOpen, setNavMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const navMenuRef = useRef<HTMLDivElement>(null);
+  const { t } = useLanguage();
 
   useEffect(() => {
-    if (!demoMenuOpen && !navMenuOpen) return;
+    if (!signInOpen && !navMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
-      if (demoMenuOpen && menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setDemoMenuOpen(false);
+      if (signInOpen && menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setSignInOpen(false);
       }
       if (navMenuOpen && navMenuRef.current && !navMenuRef.current.contains(e.target as Node)) {
         setNavMenuOpen(false);
@@ -148,7 +152,7 @@ export function PublicHeader({
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setDemoMenuOpen(false);
+        setSignInOpen(false);
         setNavMenuOpen(false);
       }
     };
@@ -158,7 +162,7 @@ export function PublicHeader({
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [demoMenuOpen, navMenuOpen]);
+  }, [signInOpen, navMenuOpen]);
 
   const handleNavItem = (item: { path: string; sectionId?: string }) => {
     setNavMenuOpen(false);
@@ -179,10 +183,10 @@ export function PublicHeader({
   };
 
   const navMenuItems: { label: string; path: string; sectionId?: string }[] = [
-    { label: 'Info', path: '/info' },
-    { label: 'About Us', path: '/info', sectionId: 'about-us' },
-    { label: 'Workflow', path: '/workflow' },
-    { label: 'Why Us', path: '/workflow', sectionId: 'privacy' },
+    { label: t('nav.info'), path: '/info' },
+    { label: t('nav.aboutUs'), path: '/info', sectionId: 'about-us' },
+    { label: t('nav.workflow'), path: '/workflow' },
+    { label: t('nav.whyUs'), path: '/workflow', sectionId: 'privacy' },
   ];
 
   const roleChoices: {
@@ -193,78 +197,86 @@ export function PublicHeader({
   }[] = [
     {
       persona: 'patient_aarav',
-      title: 'Patient demo',
-      description: 'Track referrals & book appointment',
+      title: t('nav.rolePatient'),
+      description: t('nav.rolePatientDesc'),
       icon: User,
     },
     {
       persona: 'dr_sharma',
-      title: 'Referring doctor demo',
-      description: 'Refer patients or manage broadcasts',
+      title: t('nav.roleDoctor'),
+      description: t('nav.roleDoctorDesc'),
       icon: Stethoscope,
     },
     {
       persona: 'nhfr_admin',
-      title: 'Administrator demo',
-      description: 'Verification, rules & network audit',
+      title: t('nav.roleAdmin'),
+      description: t('nav.roleAdminDesc'),
       icon: ShieldCheck,
     },
   ];
 
   return (
-    <header className="sticky top-0 z-30 bg-[#F5F7F6]/94 backdrop-blur-sm border-b border-[#D3DDD9]">
+    <>
+      <header className="sticky top-0 z-30 bg-[#FAF7FC]/94 backdrop-blur-sm border-b border-[#E2D5EA]">
       <div className="max-w-[1240px] mx-auto px-5 lg:px-8 h-[76px] flex items-center justify-between gap-4">
         <button
           type="button"
           onClick={() => onNavigate('/')}
-          className="text-left min-w-0 shrink-0 focus-visible:outline-2 focus-visible:outline-[#0D5C54] rounded"
+          className="flex items-center gap-2.5 text-left min-w-0 shrink-0 focus-visible:outline-2 focus-visible:outline-[#62317B] rounded"
         >
-          <div className="flex items-baseline gap-2">
-            <span className="font-display font-bold text-[1.28rem] tracking-[-0.025em] text-[#111816] whitespace-nowrap">
-              NHRF
-            </span>
-            <span className="hidden sm:inline text-[13px] font-medium text-[#43524E] whitespace-nowrap">
-              – National Health Referral System
-            </span>
+          <img
+            src="/assets/pixiclinic-logo.png"
+            alt="PixiClinic & Hospital logo"
+            className="h-9 sm:h-10 w-auto object-contain shrink-0"
+          />
+          <div className="min-w-0 hidden sm:block">
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-display font-bold text-[1.15rem] tracking-[-0.025em] text-[#3A1C4A] whitespace-nowrap">
+                NHRF
+              </span>
+              <span className="hidden lg:inline text-[12.5px] font-medium text-[#62317B] whitespace-nowrap">
+                – National Health Referral System
+              </span>
+            </div>
+            <p className="text-[10.5px] font-medium text-[#62317B] leading-tight whitespace-nowrap">
+              Powered by PixiClinic
+            </p>
           </div>
-          <p className="text-[11px] font-medium text-[#0D5C54] leading-tight whitespace-nowrap">
-            Powered by PixiClinic
-          </p>
         </button>
 
-        <nav className="hidden md:flex items-center gap-8 text-[15px] font-[460] text-[#43524E]">
+        <nav className="hidden md:flex items-center gap-8 text-[15px] font-[460] text-[#62317B]">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#111816] ${
-              currentPath === '/' ? 'text-[#0D5C54] font-semibold' : ''
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#3A1C4A] ${
+              currentPath === '/' ? 'text-[#62317B] font-semibold' : ''
             }`}
           >
-            Overview
+            {t('nav.overview')}
           </button>
           <button
             type="button"
             onClick={() => onNavigate('/directory')}
-            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#111816] ${
-              currentPath === '/directory' ? 'text-[#0D5C54] font-semibold' : ''
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-[#3A1C4A] ${
+              currentPath === '/directory' ? 'text-[#62317B] font-semibold' : ''
             }`}
           >
-            Directory
+            {t('nav.directory')}
           </button>
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <div className="relative" ref={navMenuRef}>
             <button
               type="button"
               onClick={() => {
-                setDemoMenuOpen(false);
+                setSignInOpen(false);
                 setNavMenuOpen((open) => !open);
               }}
               aria-label={navMenuOpen ? 'Close menu' : 'Open menu'}
               aria-haspopup="menu"
               aria-expanded={navMenuOpen}
-              className="w-10 h-10 rounded-full border border-[#CFDAD5] bg-white text-[#111816] flex items-center justify-center hover:bg-[#EBF1EE] hover:border-[#B6C7C0] transition-colors focus-visible:outline-2 focus-visible:outline-[#0D5C54]"
+              className="w-10 h-10 rounded-full border border-[#D7C7E1] bg-white text-[#3A1C4A] flex items-center justify-center hover:bg-[#F3ECF7] hover:border-[#B99DC9] transition-colors focus-visible:outline-2 focus-visible:outline-[#62317B]"
             >
               {navMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -273,7 +285,7 @@ export function PublicHeader({
               <div
                 role="menu"
                 aria-label="Site navigation"
-                className="absolute right-0 mt-2.5 w-[210px] bg-white border border-[#CFDAD5] rounded-2xl shadow-xl shadow-[#111816]/10 overflow-hidden z-50"
+                className="absolute right-0 mt-2.5 w-[210px] bg-white border border-[#D7C7E1] rounded-2xl shadow-xl shadow-[#3A1C4A]/10 overflow-hidden z-50"
               >
                 <div className="p-1.5 space-y-0.5">
                   {navMenuItems.map((item) => (
@@ -282,10 +294,10 @@ export function PublicHeader({
                       type="button"
                       role="menuitem"
                       onClick={() => handleNavItem(item)}
-                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left text-[14px] font-medium text-[#111816] hover:bg-[#EBF1EE] hover:text-[#0D5C54] transition-colors"
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left text-[14px] font-medium text-[#3A1C4A] hover:bg-[#F3ECF7] hover:text-[#62317B] transition-colors"
                     >
                       <span>{item.label}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#8FA19B]" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[#9D78B4]" />
                     </button>
                   ))}
                 </div>
@@ -298,31 +310,31 @@ export function PublicHeader({
               type="button"
               onClick={() => {
                 setNavMenuOpen(false);
-                setDemoMenuOpen((open) => !open);
+                setSignInOpen((open) => !open);
               }}
               aria-haspopup="menu"
-              aria-expanded={demoMenuOpen}
+              aria-expanded={signInOpen}
               className="ts-button !min-block-size-[2.55rem] !py-2 !px-5 !text-[14px] gap-2"
             >
-            <span>Try demo</span>
-            <ChevronDown
-              className={`w-4 h-4 transition-transform duration-150 ${
-                demoMenuOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
+              <span>{t('nav.signIn')}</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-150 ${
+                  signInOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
 
-          {demoMenuOpen && (
-            <div
-              role="menu"
-              aria-label="Choose demo role"
-              className="absolute right-0 mt-2.5 w-[290px] bg-white border border-[#CFDAD5] rounded-2xl shadow-xl shadow-[#111816]/10 overflow-hidden z-50"
-            >
-              <div className="px-4 py-3 border-b border-[#E6ECE9] bg-[#F8FAF9]">
-                <p className="text-[12px] font-semibold text-[#111816]">
-                  Choose a demo role
-                </p>
-                <p className="text-[11px] text-[#667570] mt-0.5">
+            {signInOpen && (
+              <div
+                role="menu"
+                aria-label={t('nav.chooseRole')}
+                className="absolute right-0 mt-2.5 w-[290px] bg-white border border-[#D7C7E1] rounded-2xl shadow-xl shadow-[#3A1C4A]/10 overflow-hidden z-50"
+              >
+                <div className="px-4 py-3 border-b border-[#EAE0F0] bg-[#F8F4FA]">
+                  <p className="text-[12px] font-semibold text-[#3A1C4A]">
+                    {t('nav.chooseRole')}
+                  </p>
+                <p className="text-[11px] text-[#7C5A8E] mt-0.5">
                   NHRF – National Health Referral System
                 </p>
               </div>
@@ -335,19 +347,19 @@ export function PublicHeader({
                       type="button"
                       role="menuitem"
                       onClick={() => {
-                        setDemoMenuOpen(false);
+                        setSignInOpen(false);
                         onSelectPersona(choice.persona);
                       }}
-                      className="w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-[#EBF1EE] transition-colors group"
+                      className="w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-[#F3ECF7] transition-colors group"
                     >
-                      <span className="mt-0.5 w-8 h-8 rounded-full bg-[#E5F0EE] text-[#0D5C54] flex items-center justify-center shrink-0 group-hover:bg-[#0D5C54] group-hover:text-white transition-colors">
+                      <span className="mt-0.5 w-8 h-8 rounded-full bg-[#F2E7F9] text-[#62317B] flex items-center justify-center shrink-0 group-hover:bg-[#62317B] group-hover:text-white transition-colors">
                         <Icon className="w-4 h-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[13.5px] font-semibold text-[#111816] leading-snug">
+                        <span className="block text-[13.5px] font-semibold text-[#3A1C4A] leading-snug">
                           {choice.title}
                         </span>
-                        <span className="block text-[12px] text-[#667570] mt-0.5">
+                        <span className="block text-[12px] text-[#7C5A8E] mt-0.5">
                           {choice.description}
                         </span>
                       </span>
@@ -355,25 +367,29 @@ export function PublicHeader({
                   );
                 })}
               </div>
-              <div className="px-4 py-2.5 border-t border-[#E6ECE9] bg-[#F8FAF9] flex items-center justify-between text-[12px]">
+              <div className="px-4 py-2.5 border-t border-[#EAE0F0] bg-[#F8F4FA] flex items-center justify-between text-[12px]">
                 <button
                   type="button"
                   onClick={() => {
-                    setDemoMenuOpen(false);
+                    setSignInOpen(false);
                     onNavigate('/demo');
                   }}
-                  className="text-[#0D5C54] font-medium hover:underline"
+                  className="text-[#62317B] font-medium hover:underline"
                 >
-                  See all demo roles
+                  {t('nav.allRoles')}
                 </button>
-                <ArrowRight className="w-3.5 h-3.5 text-[#0D5C54]" />
+                <ArrowRight className="w-3.5 h-3.5 text-[#62317B]" />
               </div>
             </div>
           )}
           </div>
+
+          <LanguageSwitcher />
         </div>
       </div>
-    </header>
+      </header>
+      <EmergencyTicker topClass="top-[76px]" zClass="z-20" />
+    </>
   );
 }
 
@@ -386,13 +402,14 @@ export function LandingPage({
 }) {
   const [stats, setStats] = useState<PublicStats | null>(null);
   const [imgError, setImgError] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     apiRequest<PublicStats>('/api/v1/public/stats').then(setStats).catch(() => {});
   }, []);
 
   return (
-    <div className="bg-[#F5F7F6] text-[#111816]">
+    <div className="bg-[#FAF7FC] text-[#3A1C4A]">
       {/* AdSense-Ready Centered Shell with Reserved Desktop Side Margins */}
       <div className="w-full flex justify-center">
         {/* Left Reserved AdSense Rail (desktop xl+) */}
@@ -405,28 +422,28 @@ export function LandingPage({
         </aside>
 
         {/* Centered Main Content Container */}
-        <div className="flex-1 min-w-0 max-w-[1240px] w-full bg-[#F5F7F6] xl:border-x xl:border-[#E2E9E5]">
+        <div className="flex-1 min-w-0 max-w-[1240px] w-full bg-[#FAF7FC] xl:border-x xl:border-[#EFE7F4]">
           {/* Section 1: Terrain Diagonal Opening */}
           <section className="px-5 lg:px-10 pt-10 pb-14 lg:pt-14 lg:pb-20">
             <div className="max-w-4xl mx-auto text-center space-y-5">
               <div className="space-y-1.5">
-                <p className="font-display font-semibold text-[14px] lg:text-[15px] tracking-[0.04em] uppercase text-[#0D5C54]">
-                  NHRF – National Health Referral System
+                <p className="font-display font-semibold text-[14px] lg:text-[15px] tracking-[0.04em] uppercase text-[#62317B]">
+                  {t('hero.eyebrow')}
                 </p>
-                <p className="text-[16px] lg:text-[18px] italic font-medium text-[#111816]">
-                  &ldquo;For the doctors, by the doctors, and with the doctors.&rdquo;
+                <p className="text-[16px] lg:text-[18px] italic font-medium text-[#3A1C4A]">
+                  {t('hero.quote')}
                 </p>
-                <p className="text-[13px] font-medium text-[#667570]">
-                  Powered by PixiClinic
+                <p className="text-[13px] font-medium text-[#7C5A8E]">
+                  {t('hero.powered')}
                 </p>
               </div>
 
-              <h1 className="ts-title text-[clamp(2.35rem,5.4vw,4.5rem)] text-[#111816]">
-                Closed-loop referrals across India, matched in one broadcast.
+              <h1 className="ts-title text-[clamp(2.35rem,5.4vw,4.5rem)] text-[#3A1C4A]">
+                {t('hero.title')}
               </h1>
 
-              <p className="text-[16px] lg:text-[17px] text-[#43524E] leading-[1.6] max-w-[56ch] mx-auto">
-                Send an anonymized triage summary to verified specialists. The first to accept unlocks the prescription under explicit patient consent.
+              <p className="text-[16px] lg:text-[17px] text-[#62317B] leading-[1.6] max-w-[56ch] mx-auto">
+                {t('hero.subtitle')}
               </p>
 
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
@@ -435,20 +452,20 @@ export function LandingPage({
                   onClick={() => onSelectPersona('patient_aarav')}
                   className="ts-button !px-7 !py-3 !text-[15.5px]"
                 >
-                  <span>Open patient demo</span>
+                  <span>{t('hero.ctaPrimary')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('/directory')}
                   className="ts-button-ghost"
                 >
-                  Browse directory
+                  {t('hero.ctaSecondary')}
                 </button>
               </div>
             </div>
 
             {/* Full-width hero photography frame with calm diagonal route stroke */}
-            <div className="mt-10 lg:mt-12 relative rounded-2xl overflow-hidden bg-[#172724] aspect-[16/9] lg:aspect-[21/9]">
+            <div className="mt-10 lg:mt-12 relative rounded-2xl overflow-hidden bg-[#3A1C4A] aspect-[16/9] lg:aspect-[21/9]">
               {!imgError ? (
                 <img
                   src="/src/assets/images/hero_clinical_hub_1797575047514.jpg"
@@ -458,9 +475,9 @@ export function LandingPage({
                   className="w-full h-full object-cover object-center"
                 />
               ) : (
-                <div className="w-full h-full bg-gradient-to-br from-[#0D5C54] to-[#111816]" />
+                <div className="w-full h-full bg-gradient-to-br from-[#62317B] to-[#3A1C4A]" />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#111816]/55 via-[#111816]/10 to-transparent pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#3A1C4A]/55 via-[#3A1C4A]/10 to-transparent pointer-events-none" />
               <svg
                 viewBox="0 0 1200 420"
                 preserveAspectRatio="none"
@@ -490,46 +507,46 @@ export function LandingPage({
           </section>
 
           {/* Section 2: Scope / Live Network Strip (Open Hairline Grid, No Cards) */}
-          <section id="info" className="scroll-mt-[84px] border-y border-[#D3DDD9] bg-[#EDF2EF]/60">
+          <section id="info" className="scroll-mt-[116px] border-y border-[#E2D5EA] bg-[#F6F1FA]/60">
             <div className="px-5 lg:px-10 py-10 lg:py-12">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 lg:divide-x divide-[#CFDAD5]">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 lg:divide-x divide-[#D7C7E1]">
                 <div className="lg:pr-6">
-                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
+                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#3A1C4A] leading-none">
                     {stats ? stats.verifiedDoctorsCount : '—'}
                   </p>
-                  <p className="mt-2.5 text-[14px] text-[#43524E]">Verified specialists</p>
+                  <p className="mt-2.5 text-[14px] text-[#62317B]">{t('stats.specialists')}</p>
                 </div>
                 <div className="lg:px-8">
-                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
+                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#3A1C4A] leading-none">
                     {stats ? stats.verifiedFacilitiesCount : '—'}
                   </p>
-                  <p className="mt-2.5 text-[14px] text-[#43524E]">Accredited facilities</p>
+                  <p className="mt-2.5 text-[14px] text-[#62317B]">{t('stats.facilities')}</p>
                 </div>
                 <div className="lg:px-8">
-                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#111816] leading-none">
+                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#3A1C4A] leading-none">
                     {stats ? stats.totalReferralsCoordinated : '—'}
                   </p>
-                  <p className="mt-2.5 text-[14px] text-[#43524E]">Referrals coordinated</p>
+                  <p className="mt-2.5 text-[14px] text-[#62317B]">{t('stats.referrals')}</p>
                 </div>
                 <div className="lg:pl-8">
-                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#0D5C54] leading-none">
+                  <p className="font-mono tabular-nums text-[clamp(2rem,3.4vw,3rem)] font-medium tracking-tight text-[#62317B] leading-none">
                     {stats ? stats.activeBroadcastsCount : '—'}
                   </p>
-                  <p className="mt-2.5 text-[14px] text-[#43524E]">Active live broadcasts</p>
+                  <p className="mt-2.5 text-[14px] text-[#62317B]">{t('stats.broadcasts')}</p>
                 </div>
               </div>
             </div>
           </section>
 
           {/* Section 3: Minimal Workflow Summary (full details moved to /workflow) */}
-          <section id="workflow" className="scroll-mt-[84px] px-5 lg:px-10 py-12 lg:py-14">
+          <section id="workflow" className="scroll-mt-[116px] px-5 lg:px-10 py-12 lg:py-14">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-2.5 max-w-2xl">
-                <h2 className="ts-title text-[clamp(1.5rem,2.6vw,2.1rem)] text-[#111816]">
-                  Every referral follows one visible route.
+                <h2 className="ts-title text-[clamp(1.5rem,2.6vw,2.1rem)] text-[#3A1C4A]">
+                  {t('workflow.teaserTitle')}
                 </h2>
-                <p className="text-[14.5px] text-[#43524E] leading-relaxed">
-                  Created &rarr; Wave broadcast &rarr; Atomic claim &rarr; Visit attended &rarr; Closed.
+                <p className="text-[14.5px] text-[#62317B] leading-relaxed">
+                  {t('workflow.teaserFlow')}
                 </p>
               </div>
               <button
@@ -537,30 +554,30 @@ export function LandingPage({
                 onClick={() => onNavigate('/workflow')}
                 className="ts-button-ghost shrink-0 inline-flex items-center gap-2 self-start lg:self-auto"
               >
-                <span>Explore full workflow</span>
+                <span>{t('workflow.teaserCta')}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </section>
 
           {/* Section 6: Exception — Patient-Choice Fallback */}
-          <section className="bg-[#EAEDFB] border-y border-[#CFD6F0]">
+          <section className="bg-[#FFF0EE] border-y border-[#FFC8C4]">
             <div className="px-5 lg:px-10 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-8 space-y-3">
-                <h2 className="ts-title text-[clamp(1.7rem,3vw,2.5rem)] text-[#232D72]">
-                  If no doctor confirms in time, the patient chooses directly.
+                <h2 className="ts-title text-[clamp(1.7rem,3vw,2.5rem)] text-[#62317B]">
+                  {t('fallback.title')}
                 </h2>
-                <p className="text-[16px] text-[#353F7A] leading-relaxed max-w-[60ch]">
-                  When a broadcast window expires with zero acceptances, the referral automatically opens patient-choice fallback so families can pick any verified specialist with transparent fees.
+                <p className="text-[16px] text-[#7B3F4A] leading-relaxed max-w-[60ch]">
+                  {t('fallback.body')}
                 </p>
               </div>
               <div className="lg:col-span-4 lg:text-right">
                 <button
                   type="button"
                   onClick={() => onSelectPersona('patient_aarav')}
-                  className="ts-button !bg-[#34429E]"
+                  className="ts-button !bg-[#C86774]"
                 >
-                  <span>Inspect patient portal</span>
+                  <span>{t('fallback.cta')}</span>
                 </button>
               </div>
             </div>
@@ -573,10 +590,10 @@ export function LandingPage({
                 <AlertTriangle className="w-5 h-5 text-[#A62626] mt-0.5 shrink-0" />
                 <div>
                   <h2 className="font-display font-semibold text-[18px] text-[#7E1B1B]">
-                    Medical emergencies bypass the broadcast queue.
+                    {t('emergency.title')}
                   </h2>
                   <p className="mt-1 text-[14.5px] text-[#8F2828] leading-relaxed">
-                    Emergency referrals skip wave timers and log a direct hospital handover immediately. Never wait for platform registration in a life-threatening situation.
+                    {t('emergency.body')}
                   </p>
                 </div>
               </div>
@@ -590,13 +607,13 @@ export function LandingPage({
 
           {/* Section 8: Continue */}
           <section className="px-5 lg:px-10 py-16 lg:py-24">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-14 border-b border-[#D3DDD9]">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-14 border-b border-[#E2D5EA]">
               <div className="max-w-2xl space-y-4">
-                <h2 className="ts-title text-[clamp(2rem,4vw,3.4rem)] text-[#111816]">
-                  Walk through a live referral right now.
+                <h2 className="ts-title text-[clamp(2rem,4vw,3.4rem)] text-[#3A1C4A]">
+                  {t('continue.title')}
                 </h2>
-                <p className="text-[16px] text-[#43524E]">
-                  Every role runs against the live referral engine.
+                <p className="text-[16px] text-[#62317B]">
+                  {t('continue.body')}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -605,36 +622,43 @@ export function LandingPage({
                   onClick={() => onSelectPersona('patient_aarav')}
                   className="ts-button"
                 >
-                  <span>Open patient demo</span>
+                  <span>{t('hero.ctaPrimary')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('/demo')}
                   className="ts-button-ghost"
                 >
-                  Choose demo role
+                  {t('nav.allRoles')}
                 </button>
               </div>
             </div>
 
-            <footer className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px] text-[#667570]">
-              <div className="space-y-0.5">
-                <p className="font-semibold text-[#111816]">
-                  NHRF – National Health Referral System
-                </p>
-                <p className="italic">
-                  &ldquo;For the doctors, by the doctors, and with the doctors.&rdquo;
-                </p>
-                <p className="text-[12px] font-medium text-[#0D5C54]">
-                  Powered by PixiClinic
-                </p>
+            <footer className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px] text-[#7C5A8E]">
+              <div className="flex items-center gap-3.5">
+                <img
+                  src="/assets/pixiclinic-logo.png"
+                  alt="PixiClinic & Hospital logo"
+                  className="h-10 w-auto object-contain shrink-0"
+                />
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-[#3A1C4A]">
+                    NHRF – National Health Referral System
+                  </p>
+                  <p className="italic">
+                    &ldquo;For the doctors, by the doctors, and with the doctors.&rdquo;
+                  </p>
+                  <p className="text-[12px] font-medium text-[#62317B]">
+                    Powered by PixiClinic
+                  </p>
+                </div>
               </div>
               <div className="flex items-center gap-6">
-                <button type="button" onClick={() => onNavigate('/directory')} className="hover:text-[#111816]">
-                  Verified directory
+                <button type="button" onClick={() => onNavigate('/directory')} className="hover:text-[#3A1C4A]">
+                  {t('footer.directory')}
                 </button>
-                <button type="button" onClick={() => onSelectPersona('nhfr_admin')} className="hover:text-[#111816]">
-                  Governance audit
+                <button type="button" onClick={() => onSelectPersona('nhfr_admin')} className="hover:text-[#3A1C4A]">
+                  {t('footer.audit')}
                 </button>
               </div>
             </footer>
@@ -663,34 +687,35 @@ export function PublicWorkflowPage({
 }) {
   const [activeStop, setActiveStop] = useState(ROUTE_STOPS[1]);
   const [activeRole, setActiveRole] = useState(ROLE_VIEWS[0]);
+  const { t } = useLanguage();
 
   return (
-    <div className="bg-[#F5F7F6] text-[#111816]">
+    <div className="bg-[#FAF7FC] text-[#3A1C4A]">
       <div className="max-w-[1240px] mx-auto w-full">
         {/* Workflow Header */}
-        <section className="px-5 lg:px-10 pt-10 pb-8 border-b border-[#D3DDD9]">
+        <section className="px-5 lg:px-10 pt-10 pb-8 border-b border-[#E2D5EA]">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="text-[13px] font-medium text-[#0D5C54] hover:underline mb-4 inline-block"
+            className="text-[13px] font-medium text-[#62317B] hover:underline mb-4 inline-block"
           >
-            &larr; Back to overview
+            {t('common.backOverview')}
           </button>
-          <h1 className="ts-title text-[clamp(2rem,4vw,3rem)] text-[#111816]">
-            NHRF Workflow
+          <h1 className="ts-title text-[clamp(2rem,4vw,3rem)] text-[#3A1C4A]">
+            {t('workflow.pageTitle')}
           </h1>
-          <p className="mt-2.5 text-[15.5px] text-[#43524E] leading-relaxed max-w-[65ch]">
-            A complete guide to how closed-loop referrals move from referring clinic to confirmed specialist, how all four workspaces stay synchronized on one live ledger, and how patient data remains protected until acceptance.
+          <p className="mt-2.5 text-[15.5px] text-[#62317B] leading-relaxed max-w-[65ch]">
+            {t('workflow.pageSubtitle')}
           </p>
         </section>
 
         {/* Part 1: Five-Stop Referral Route */}
-        <section id="route" className="scroll-mt-[84px] px-5 lg:px-10 py-14 lg:py-20 border-b border-[#D3DDD9]">
+        <section id="route" className="scroll-mt-[116px] px-5 lg:px-10 py-14 lg:py-20 border-b border-[#E2D5EA]">
           <div className="max-w-2xl">
-            <h2 className="ts-title text-[clamp(1.85rem,3.4vw,2.75rem)] text-[#111816]">
+            <h2 className="ts-title text-[clamp(1.85rem,3.4vw,2.75rem)] text-[#3A1C4A]">
               Every referral follows one visible route.
             </h2>
-            <p className="mt-3 text-[15.5px] text-[#43524E] leading-relaxed">
+            <p className="mt-3 text-[15.5px] text-[#62317B] leading-relaxed">
               Select a stop along the path to inspect what changes and which details stay locked at that stage.
             </p>
           </div>
@@ -698,8 +723,8 @@ export function PublicWorkflowPage({
           <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <div className="lg:col-span-7">
               <div className="relative pl-6 lg:pl-0">
-                <div className="lg:hidden absolute left-[7px] top-3 bottom-3 w-[1.5px] bg-[#C5D2CD]" />
-                <div className="hidden lg:block absolute left-4 right-4 top-[11px] h-[1.5px] bg-[#C5D2CD]" />
+                <div className="lg:hidden absolute left-[7px] top-3 bottom-3 w-[1.5px] bg-[#CCB6DA]" />
+                <div className="hidden lg:block absolute left-4 right-4 top-[11px] h-[1.5px] bg-[#CCB6DA]" />
                 <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5 lg:gap-3">
                   {ROUTE_STOPS.map((stop) => {
                     const selected = stop.id === activeStop.id;
@@ -708,13 +733,13 @@ export function PublicWorkflowPage({
                         key={stop.id}
                         type="button"
                         onClick={() => setActiveStop(stop)}
-                        className="group relative flex lg:flex-col items-center lg:items-start gap-4 lg:gap-3 text-left flex-1 focus-visible:outline-2 focus-visible:outline-[#0D5C54] rounded"
+                        className="group relative flex lg:flex-col items-center lg:items-start gap-4 lg:gap-3 text-left flex-1 focus-visible:outline-2 focus-visible:outline-[#62317B] rounded"
                       >
                         <span
                           className={`relative z-10 w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center transition-colors -ml-[26px] lg:ml-0 shrink-0 ${
                             selected
-                              ? 'bg-[#0D5C54] border-[#0D5C54]'
-                              : 'bg-[#F5F7F6] border-[#8FA19B] group-hover:border-[#0D5C54]'
+                              ? 'bg-[#62317B] border-[#62317B]'
+                              : 'bg-[#FAF7FC] border-[#9D78B4] group-hover:border-[#62317B]'
                           }`}
                         >
                           {selected && <span className="w-2 h-2 rounded-full bg-white" />}
@@ -722,8 +747,8 @@ export function PublicWorkflowPage({
                         <span
                           className={`text-[15px] transition-colors ${
                             selected
-                              ? 'text-[#111816] font-semibold'
-                              : 'text-[#43524E] group-hover:text-[#111816]'
+                              ? 'text-[#3A1C4A] font-semibold'
+                              : 'text-[#62317B] group-hover:text-[#3A1C4A]'
                           }`}
                         >
                           {stop.label}
@@ -735,29 +760,29 @@ export function PublicWorkflowPage({
               </div>
             </div>
 
-            <div className="lg:col-span-5 lg:border-l border-[#D3DDD9] lg:pl-10 space-y-4">
-              <h3 className="font-display font-semibold text-[22px] text-[#111816]">
+            <div className="lg:col-span-5 lg:border-l border-[#E2D5EA] lg:pl-10 space-y-4">
+              <h3 className="font-display font-semibold text-[22px] text-[#3A1C4A]">
                 {activeStop.label}
               </h3>
-              <p className="text-[15.5px] text-[#43524E] leading-relaxed">
+              <p className="text-[15.5px] text-[#62317B] leading-relaxed">
                 {activeStop.summary}
               </p>
-              <p className="pt-3 border-t border-[#E0E8E5] text-[13.5px] text-[#0D5C54] font-medium">
+              <p className="pt-3 border-t border-[#EFE7F4] text-[13.5px] text-[#62317B] font-medium">
                 {activeStop.visibility}
               </p>
             </div>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 pt-10 border-t border-[#E3EBE7]">
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 pt-10 border-t border-[#EFE7F4]">
             {ROUTE_STOPS.map((stop, idx) => (
               <div key={stop.id} className="space-y-2">
-                <p className="font-mono text-[12px] font-semibold text-[#0D5C54]">
+                <p className="font-mono text-[12px] font-semibold text-[#62317B]">
                   0{idx + 1}
                 </p>
-                <h3 className="font-display font-semibold text-[16px] text-[#111816]">
+                <h3 className="font-display font-semibold text-[16px] text-[#3A1C4A]">
                   {stop.label}
                 </h3>
-                <p className="text-[13.5px] text-[#43524E] leading-relaxed">
+                <p className="text-[13.5px] text-[#62317B] leading-relaxed">
                   {stop.summary}
                 </p>
               </div>
@@ -766,14 +791,14 @@ export function PublicWorkflowPage({
         </section>
 
         {/* Part 2: Four Workspaces Sharing One Live Ledger */}
-        <section id="workspaces" className="scroll-mt-[84px] bg-white border-b border-[#D3DDD9]">
+        <section id="workspaces" className="scroll-mt-[116px] bg-white border-b border-[#E2D5EA]">
           <div className="px-5 lg:px-10 py-14 lg:py-20">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="max-w-2xl space-y-3">
-                <h2 className="ts-title text-[clamp(1.85rem,3.4vw,2.75rem)] text-[#111816]">
+                <h2 className="ts-title text-[clamp(1.85rem,3.4vw,2.75rem)] text-[#3A1C4A]">
                   Four workspaces sharing one live ledger.
                 </h2>
-                <p className="text-[15.5px] text-[#43524E] leading-relaxed">
+                <p className="text-[15.5px] text-[#62317B] leading-relaxed">
                   Instead of fragmented phone calls, WhatsApp messages, and paper slips, every participant reads and updates the exact same referral record—scoped strictly to their role and stage permissions.
                 </p>
               </div>
@@ -789,8 +814,8 @@ export function PublicWorkflowPage({
                       onClick={() => setActiveRole(role)}
                       className={`px-4 py-2 rounded-full text-[13.5px] font-medium transition-colors whitespace-nowrap ${
                         active
-                          ? 'bg-[#111816] text-white'
-                          : 'bg-[#EBF1EE] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816]'
+                          ? 'bg-[#3A1C4A] text-white'
+                          : 'bg-[#F3ECF7] text-[#62317B] hover:bg-[#EAE0F0] hover:text-[#3A1C4A]'
                       }`}
                     >
                       {role.label}
@@ -800,12 +825,12 @@ export function PublicWorkflowPage({
               </div>
             </div>
 
-            <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pt-10 border-t border-[#E3EBE7]">
+            <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start pt-10 border-t border-[#EFE7F4]">
               <div className="lg:col-span-6 space-y-5">
-                <h3 className="font-display font-semibold text-[clamp(1.5rem,2.5vw,2rem)] tracking-[-0.015em] text-[#111816] leading-tight">
+                <h3 className="font-display font-semibold text-[clamp(1.5rem,2.5vw,2rem)] tracking-[-0.015em] text-[#3A1C4A] leading-tight">
                   {activeRole.heading}
                 </h3>
-                <p className="text-[16px] text-[#43524E] leading-relaxed max-w-[52ch]">
+                <p className="text-[16px] text-[#62317B] leading-relaxed max-w-[52ch]">
                   {activeRole.description}
                 </p>
                 <div className="pt-2">
@@ -819,29 +844,29 @@ export function PublicWorkflowPage({
                 </div>
               </div>
 
-              <div className="lg:col-span-6 divide-y divide-[#E3EBE7]">
+              <div className="lg:col-span-6 divide-y divide-[#EFE7F4]">
                 {activeRole.sees.map((item) => (
-                  <div key={item} className="py-4 flex items-start gap-3.5 text-[15px] text-[#111816]">
-                    <CheckCircle2 className="w-[18px] h-[18px] text-[#0D5C54] mt-0.5 shrink-0" />
+                  <div key={item} className="py-4 flex items-start gap-3.5 text-[15px] text-[#3A1C4A]">
+                    <CheckCircle2 className="w-[18px] h-[18px] text-[#62317B] mt-0.5 shrink-0" />
                     <span>{item}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8 pt-10 border-t border-[#E3EBE7]">
+            <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8 pt-10 border-t border-[#EFE7F4]">
               {ROLE_VIEWS.map((role) => (
                 <div key={role.persona} className="space-y-2.5">
-                  <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+                  <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
                     {role.label}
                   </h3>
-                  <p className="text-[14.5px] text-[#43524E] leading-relaxed">
+                  <p className="text-[14.5px] text-[#62317B] leading-relaxed">
                     {role.description}
                   </p>
                   <button
                     type="button"
                     onClick={() => onSelectPersona(role.persona)}
-                    className="text-[13.5px] font-medium text-[#0D5C54] hover:underline inline-flex items-center gap-1 pt-1"
+                    className="text-[13.5px] font-medium text-[#62317B] hover:underline inline-flex items-center gap-1 pt-1"
                   >
                     <span>{role.action}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -853,37 +878,37 @@ export function PublicWorkflowPage({
         </section>
 
         {/* Part 3: Detailed Privacy & Consent Boundary */}
-        <section id="privacy" className="scroll-mt-[84px] px-5 lg:px-10 py-14 lg:py-20">
+        <section id="privacy" className="scroll-mt-[116px] px-5 lg:px-10 py-14 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             <div className="lg:col-span-5 space-y-4">
-              <h2 className="ts-title text-[clamp(1.85rem,3.4vw,2.75rem)] text-[#111816]">
+              <h2 className="ts-title text-[clamp(1.85rem,3.4vw,2.75rem)] text-[#3A1C4A]">
                 Anonymized until accepted.
               </h2>
-              <p className="text-[16px] text-[#43524E] leading-relaxed">
+              <p className="text-[16px] text-[#62317B] leading-relaxed">
                 Unchosen specialists never see personal identifiers or prescription photos. Access unlocks strictly for the clinician who claims the case or is selected by the patient.
               </p>
-              <p className="text-[14.5px] text-[#43524E] leading-relaxed">
+              <p className="text-[14.5px] text-[#62317B] leading-relaxed">
                 Before any broadcast leaves the referring clinic, explicit patient consent is logged. Only minimal clinical triage context is shared with matching NMC-verified specialists in the wave. Once a single specialist accepts—winning an atomic database lock—all other open offers close automatically so sensitive records are never exposed to multiple facilities.
               </p>
             </div>
 
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-10">
-              <div className="pt-5 border-t-2 border-[#C5D2CD] space-y-3">
-                <h3 className="font-display font-semibold text-[17px] text-[#111816]">
+              <div className="pt-5 border-t-2 border-[#CCB6DA] space-y-3">
+                <h3 className="font-display font-semibold text-[17px] text-[#3A1C4A]">
                   During broadcast
                 </h3>
-                <ul className="space-y-2.5 text-[14.5px] text-[#43524E]">
+                <ul className="space-y-2.5 text-[14.5px] text-[#62317B]">
                   <li>Age, sex, city, and specialty</li>
                   <li>Clinical urgency level</li>
                   <li>Anonymized triage summary</li>
                   <li>Whether a prescription is attached</li>
                 </ul>
               </div>
-              <div className="pt-5 border-t-2 border-[#0D5C54] space-y-3">
-                <h3 className="font-display font-semibold text-[17px] text-[#111816]">
+              <div className="pt-5 border-t-2 border-[#62317B] space-y-3">
+                <h3 className="font-display font-semibold text-[17px] text-[#3A1C4A]">
                   After confirmation
                 </h3>
-                <ul className="space-y-2.5 text-[14.5px] text-[#111816]">
+                <ul className="space-y-2.5 text-[14.5px] text-[#3A1C4A]">
                   <li>Full patient name, phone, and ABHA ID</li>
                   <li>Complete clinical notes and short message</li>
                   <li>15-minute signed prescription URL</li>
@@ -893,40 +918,40 @@ export function PublicWorkflowPage({
             </div>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 pt-10 border-t border-[#D3DDD9]">
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 pt-10 border-t border-[#E2D5EA]">
             <div className="space-y-2">
-              <h3 className="font-display font-semibold text-[16px] text-[#111816]">
+              <h3 className="font-display font-semibold text-[16px] text-[#3A1C4A]">
                 Explicit patient consent
               </h3>
-              <p className="text-[14px] text-[#43524E] leading-relaxed">
+              <p className="text-[14px] text-[#62317B] leading-relaxed">
                 Every referral requires a recorded consent confirmation before the broadcast begins, defining the scope of data shared with the receiving clinician.
               </p>
             </div>
             <div className="space-y-2">
-              <h3 className="font-display font-semibold text-[16px] text-[#111816]">
+              <h3 className="font-display font-semibold text-[16px] text-[#3A1C4A]">
                 Time-limited signed URLs
               </h3>
-              <p className="text-[14px] text-[#43524E] leading-relaxed">
+              <p className="text-[14px] text-[#62317B] leading-relaxed">
                 Uploaded prescription images remain encrypted and are only served via 15-minute signed URLs to the assigned specialist after acceptance.
               </p>
             </div>
             <div className="space-y-2">
-              <h3 className="font-display font-semibold text-[16px] text-[#111816]">
+              <h3 className="font-display font-semibold text-[16px] text-[#3A1C4A]">
                 Append-only audit trail
               </h3>
-              <p className="text-[14px] text-[#43524E] leading-relaxed">
+              <p className="text-[14px] text-[#62317B] leading-relaxed">
                 Every broadcast, view, decline, atomic claim, fallback choice, and outcome note is permanently logged for NHRF governance review.
               </p>
             </div>
           </div>
 
-          <div className="mt-12 pt-8 border-t border-[#D3DDD9] flex flex-wrap items-center gap-3">
+          <div className="mt-12 pt-8 border-t border-[#E2D5EA] flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => onSelectPersona('patient_aarav')}
               className="ts-button"
             >
-              <span>Open patient demo</span>
+              <span>Patient Sign In / Book Appointment</span>
             </button>
             <button
               type="button"
@@ -949,34 +974,41 @@ export function PublicInfoPage({
   onNavigate: (path: string) => void;
   onSelectPersona: (persona: DemoPersonaKey) => void;
 }) {
+  const { t } = useLanguage();
   return (
-    <div className="bg-[#F5F7F6] text-[#111816]">
+    <div className="bg-[#FAF7FC] text-[#3A1C4A]">
       <div className="max-w-[1240px] mx-auto w-full">
         {/* Info Header */}
-        <section className="px-5 lg:px-10 pt-10 pb-10 border-b border-[#D3DDD9]">
+        <section className="px-5 lg:px-10 pt-10 pb-10 border-b border-[#E2D5EA]">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="text-[13px] font-medium text-[#0D5C54] hover:underline mb-4 inline-block"
+            className="text-[13px] font-medium text-[#62317B] hover:underline mb-4 inline-block"
           >
-            &larr; Back to overview
+            {t('common.backOverview')}
           </button>
-          <h1 className="ts-title text-[clamp(2rem,4vw,3rem)] text-[#111816]">
-            Platform Info
+          <h1 className="ts-title text-[clamp(2rem,4vw,3rem)] text-[#3A1C4A]">
+            {t('info.title')}
           </h1>
-          <p className="mt-2.5 text-[15.5px] text-[#43524E] leading-relaxed max-w-[65ch]">
-            NHRF – National Health Referral System is built to coordinate closed-loop referrals across India without commissions or paid ranking.
+          <p className="mt-2.5 text-[15.5px] text-[#62317B] leading-relaxed max-w-[65ch]">
+            {t('info.subtitle')}
           </p>
         </section>
 
         {/* About Us */}
-        <section id="about-us" className="scroll-mt-[84px] px-5 lg:px-10 py-14 lg:py-20 border-b border-[#D3DDD9]">
+        <section id="about-us" className="scroll-mt-[116px] px-5 lg:px-10 py-14 lg:py-20 border-b border-[#E2D5EA]">
           <div className="max-w-2xl space-y-4">
-            <h2 className="ts-title text-[clamp(1.75rem,3vw,2.4rem)] text-[#111816]">
-              About NHRF
+            <h2 className="ts-title text-[clamp(1.75rem,3vw,2.4rem)] text-[#3A1C4A]">
+              {t('info.aboutTitle')}
             </h2>
-            <p className="text-[16px] text-[#43524E] leading-relaxed">
-              &ldquo;For the doctors, by the doctors, and with the doctors.&rdquo; Powered by PixiClinic, NHRF connects referring clinicians, NMC-verified specialists, patients, and governance teams on one transparent, consent-first referral network.
+            <p className="text-[16px] text-[#62317B] leading-relaxed">
+              &ldquo;For the doctors, by the doctors, and with the doctors.&rdquo; Our expert team is here to provide thoughtful, evidence-based care for your entire family—connecting referring clinicians, NMC-verified specialists, patients, and governance teams on one transparent, consent-first referral network.
+            </p>
+            <p className="text-[13.5px] font-medium tracking-[0.04em] uppercase text-[#C86774] pt-1">
+              Empathy &middot; Comfort &middot; Expertise &middot; Family &middot; Hope
+            </p>
+            <p className="text-[14px] italic text-[#7C5A8E]">
+              &ldquo;Care with a Gentle Touch&rdquo; &middot; &ldquo;Healing Begins with Comfort&rdquo;
             </p>
             <div className="pt-3 flex flex-wrap gap-3">
               <button
@@ -992,7 +1024,7 @@ export function PublicInfoPage({
                 onClick={() => onSelectPersona('patient_aarav')}
                 className="ts-button-ghost"
               >
-                Open patient demo
+                Patient Sign In
               </button>
             </div>
           </div>
@@ -1032,18 +1064,18 @@ export function PublicDirectoryPage({
   return (
     <div className="max-w-[1280px] mx-auto px-5 lg:px-10 py-10 space-y-8">
       <div className="max-w-2xl">
-        <h1 className="ts-title text-[clamp(1.9rem,3.5vw,2.75rem)] text-[#111816]">
+        <h1 className="ts-title text-[clamp(1.9rem,3.5vw,2.75rem)] text-[#3A1C4A]">
           Verified specialist directory
         </h1>
-        <p className="text-[15.5px] text-[#43524E] mt-2.5 leading-relaxed">
+        <p className="text-[15.5px] text-[#62317B] mt-2.5 leading-relaxed">
           NMC-verified clinicians accepting closed-loop referrals across India. Zero commissions or paid ranking.
         </p>
       </div>
 
       {/* Clean Open Filter Strip */}
-      <div className="py-4 border-y border-[#D3DDD9] grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+      <div className="py-4 border-y border-[#E2D5EA] grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
         <div className="md:col-span-6 relative">
-          <Search className="w-4 h-4 text-[#667570] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#7C5A8E] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
@@ -1082,13 +1114,13 @@ export function PublicDirectoryPage({
 
       {/* Open Ledger Results */}
       {loading ? (
-        <div className="divide-y divide-[#DCE5E1]">
+        <div className="divide-y divide-[#EAE0F0]">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 animate-pulse bg-[#EDF2EF]/60 my-2 rounded-xl" />
+            <div key={i} className="h-24 animate-pulse bg-[#F6F1FA]/60 my-2 rounded-xl" />
           ))}
         </div>
       ) : doctors.length === 0 ? (
-        <div className="py-16 text-center text-[15px] text-[#667570]">
+        <div className="py-16 text-center text-[15px] text-[#7C5A8E]">
           No verified specialists match the selected filters.
         </div>
       ) : (
@@ -1096,46 +1128,46 @@ export function PublicDirectoryPage({
           {doctors.map((doc) => (
             <article
               key={doc.id}
-              className="pt-5 border-t border-[#CFDAD5] flex flex-col justify-between gap-4"
+              className="pt-5 border-t border-[#D7C7E1] flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="font-display font-semibold text-[18px] text-[#111816] leading-snug">
+                    <h2 className="font-display font-semibold text-[18px] text-[#3A1C4A] leading-snug">
                       {doc.fullName}
                     </h2>
-                    <p className="text-[13.5px] text-[#0D5C54] font-medium mt-0.5">
+                    <p className="text-[13.5px] text-[#62317B] font-medium mt-0.5">
                       {doc.specialty} · {doc.subSpecialty}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#E6F4ED] text-[#0E6B47] shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#F3E9FA] text-[#62317B] shrink-0">
                     <ShieldCheck className="w-3 h-3" />
                     Verified
                   </span>
                 </div>
 
-                <div className="mt-4 space-y-1.5 text-[13.5px] text-[#43524E]">
+                <div className="mt-4 space-y-1.5 text-[13.5px] text-[#62317B]">
                   <p className="flex items-center gap-2">
-                    <Building2 className="w-3.5 h-3.5 text-[#667570] shrink-0" />
+                    <Building2 className="w-3.5 h-3.5 text-[#7C5A8E] shrink-0" />
                     <span className="truncate">{doc.facilityName}</span>
                   </p>
                   <p className="flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-[#667570] shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-[#7C5A8E] shrink-0" />
                     <span>
                       {doc.city}, {doc.state}
                     </span>
                   </p>
                   <p className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-[#667570] shrink-0" />
+                    <Phone className="w-3.5 h-3.5 text-[#7C5A8E] shrink-0" />
                     <span className="font-mono tabular-nums">{doc.emergencyPhone}</span>
                   </p>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <div className="flex items-center justify-between text-[12.5px] text-[#667570] pt-3 border-t border-[#E3EBE7]">
+                <div className="flex items-center justify-between text-[12.5px] text-[#7C5A8E] pt-3 border-t border-[#EFE7F4]">
                   <span className="font-mono tabular-nums">{doc.registrationNumber}</span>
-                  <span className="font-mono tabular-nums font-medium text-[#111816]">
+                  <span className="font-mono tabular-nums font-medium text-[#3A1C4A]">
                     ₹{doc.consultationFeeInr} · ★ {doc.ratingAvg}
                   </span>
                 </div>
@@ -1161,21 +1193,21 @@ export function PublicDirectoryPage({
 export function DemoRolesPage({ onSelectPersona }: { onSelectPersona: (persona: DemoPersonaKey) => void }) {
   return (
     <main className="max-w-[720px] mx-auto px-5 lg:px-10 py-14 lg:py-20">
-      <h1 className="ts-title text-[clamp(2rem,3.6vw,2.9rem)] text-[#111816]">Choose a demo role</h1>
-      <p className="mt-3 text-[15.5px] text-[#43524E]">Try the referral workflow with fictional data.</p>
-      <div className="mt-7 divide-y divide-[#D3DDD9] rounded-2xl border border-[#D3DDD9] bg-white overflow-hidden">
+      <h1 className="ts-title text-[clamp(2rem,3.6vw,2.9rem)] text-[#3A1C4A]">Choose a demo role</h1>
+      <p className="mt-3 text-[15.5px] text-[#62317B]">Try the referral workflow with fictional data.</p>
+      <div className="mt-7 divide-y divide-[#E2D5EA] rounded-2xl border border-[#E2D5EA] bg-white overflow-hidden">
         {PERSONA_OPTIONS.map((option) => (
           <button
             key={option.key}
             type="button"
             onClick={() => onSelectPersona(option.key)}
-            className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#EDF2EF] transition-colors"
+            className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F6F1FA] transition-colors"
           >
             <span className="min-w-0">
-              <span className="block text-[15px] font-semibold text-[#111816]">{option.label}</span>
-              <span className="block text-[13px] text-[#667570] mt-0.5">{option.sub}</span>
+              <span className="block text-[15px] font-semibold text-[#3A1C4A]">{option.label}</span>
+              <span className="block text-[13px] text-[#7C5A8E] mt-0.5">{option.sub}</span>
             </span>
-            <ArrowRight className="w-4 h-4 shrink-0 text-[#0D5C54]" />
+            <ArrowRight className="w-4 h-4 shrink-0 text-[#62317B]" />
           </button>
         ))}
       </div>

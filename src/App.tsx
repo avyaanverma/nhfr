@@ -190,7 +190,7 @@ export default function App() {
     else if (path === '/info') content = <PublicInfoPage onNavigate={navigate} onSelectPersona={handleSelectPersona} />;
     else if (path === '/workflow') content = <PublicWorkflowPage onNavigate={navigate} onSelectPersona={handleSelectPersona} />;
     return (
-      <div className="min-h-screen bg-[#F5F7F6]">
+      <div className="min-h-screen bg-[#FAF7FC]">
         <PublicHeader currentPath={path} onNavigate={navigate} onSelectPersona={handleSelectPersona} />
         {content}
       </div>
@@ -201,12 +201,12 @@ export default function App() {
   if (!actor) {
     if (actorError) {
       return (
-        <div className="min-h-screen bg-[#F5F7F6] flex items-center justify-center px-6">
-          <div className="max-w-md w-full bg-white border border-[#D3DDD9] rounded-2xl p-8 space-y-4 text-center">
-            <h1 className="font-display font-semibold text-lg text-[#111816]">
+        <div className="min-h-screen bg-[#FAF7FC] flex items-center justify-center px-6">
+          <div className="max-w-md w-full bg-white border border-[#E2D5EA] rounded-2xl p-8 space-y-4 text-center">
+            <h1 className="font-display font-semibold text-lg text-[#3A1C4A]">
               Could not connect to workspace
             </h1>
-            <p className="text-[13.5px] text-[#43524E] leading-relaxed">
+            <p className="text-[13.5px] text-[#62317B] leading-relaxed">
               {actorError}
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
@@ -231,7 +231,7 @@ export default function App() {
     }
 
     return (
-      <div className="min-h-screen bg-[#F5F7F6] flex items-center justify-center text-sm text-[#667570]">
+      <div className="min-h-screen bg-[#FAF7FC] flex items-center justify-center text-sm text-[#7C5A8E]">
         Connecting to NHRF Clinical Workspace...
       </div>
     );
@@ -331,7 +331,7 @@ export default function App() {
       </AppShell>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#111816] text-white px-5 py-3 rounded-full text-[13px] font-medium flex items-center gap-2.5 max-w-md shadow-lg">
+        <div className="fixed bottom-5 right-5 z-50 bg-[#3A1C4A] text-white px-5 py-3 rounded-full text-[13px] font-medium flex items-center gap-2.5 max-w-md shadow-lg">
           <CheckCircle2 className="w-4 h-4 text-[#64B5AC] shrink-0" />
           <span>{toast}</span>
         </div>

@@ -22,23 +22,23 @@ export function StatusBadge({ status }: { status: ReferralStatus }) {
     },
     ACCEPTED: {
       label: 'Accepted',
-      cls: 'bg-[#E6F4ED] text-[#0E6B47]',
+      cls: 'bg-[#F3E9FA] text-[#62317B]',
     },
     PATIENT_CHOICE_OPEN: {
       label: 'Patient choice open',
-      cls: 'bg-[#EAEDFB] text-[#34429E]',
+      cls: 'bg-[#FFF0EE] text-[#C86774]',
     },
     PATIENT_SELECTED: {
       label: 'Patient selected',
-      cls: 'bg-[#EAEDFB] text-[#34429E]',
+      cls: 'bg-[#FFF0EE] text-[#C86774]',
     },
     ATTENDED: {
       label: 'Attended',
-      cls: 'bg-[#E6F4ED] text-[#0E6B47]',
+      cls: 'bg-[#F3E9FA] text-[#62317B]',
     },
     CLOSED: {
       label: 'Closed',
-      cls: 'bg-[#E6F4ED] text-[#0E6B47]',
+      cls: 'bg-[#F3E9FA] text-[#62317B]',
     },
     EMERGENCY_BYPASS: {
       label: 'Emergency bypass',
@@ -46,7 +46,7 @@ export function StatusBadge({ status }: { status: ReferralStatus }) {
     },
     CANCELLED: {
       label: 'Cancelled',
-      cls: 'bg-[#EBF1EE] text-[#43524E]',
+      cls: 'bg-[#F3ECF7] text-[#62317B]',
     },
   };
 
@@ -88,7 +88,7 @@ export function UrgencyBadge({ urgency }: { urgency: ReferralUrgency }) {
     );
   }
   return (
-    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#EBF1EE] text-[#43524E] whitespace-nowrap shrink-0">
+    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#F3ECF7] text-[#62317B] whitespace-nowrap shrink-0">
       Routine
     </span>
   );
@@ -138,7 +138,7 @@ export function CountdownTimer({
           ? 'text-[#A62626]'
           : totalSec < 120
             ? 'text-[#9A5508]'
-            : 'text-[#111816]'
+            : 'text-[#3A1C4A]'
       } ${compact ? 'text-[12px]' : 'text-[14px]'}`}
     >
       {formatted}
@@ -165,9 +165,9 @@ export function PrescriptionLightbox({
       aria-modal="true"
       aria-label={`Prescription image for ${referralCode}`}
     >
-      <div className="flex items-center justify-between px-6 py-4 bg-[#111816] border-b border-white/10 text-white">
+      <div className="flex items-center justify-between px-6 py-4 bg-[#3A1C4A] border-b border-white/10 text-white">
         <div className="flex items-center gap-3">
-          <FileImage className="w-5 h-5 text-[#64B5AC]" />
+          <FileImage className="w-5 h-5 text-[#B97DDC]" />
           <span className="font-display font-medium text-sm">
             Prescription document · <span className="font-mono tabular-nums">{referralCode}</span>
           </span>

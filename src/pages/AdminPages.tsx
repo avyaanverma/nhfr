@@ -244,25 +244,25 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-5 pb-6 border-b border-[#D3DDD9]">
+      <div className="flex flex-wrap items-end justify-between gap-5 pb-6 border-b border-[#E2D5EA]">
         <div>
-          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
             Provider verification queue
           </h2>
-          <p className="text-[14.5px] text-[#43524E] mt-1.5">
+          <p className="text-[14.5px] text-[#62317B] mt-1.5">
             Evidence-based credential review before specialists enter broadcast pools.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-[#EBF1EE] rounded-full">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#F3ECF7] rounded-full">
             {(['ALL', 'PENDING', 'VERIFIED'] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
                 className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium whitespace-nowrap transition-colors ${
-                  filter === f ? 'bg-white text-[#111816]' : 'text-[#43524E]'
+                  filter === f ? 'bg-white text-[#3A1C4A]' : 'text-[#62317B]'
                 }`}
               >
                 {f === 'ALL' ? 'All providers' : f === 'PENDING' ? 'Pending' : 'Verified'}
@@ -281,14 +281,14 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
         </div>
       </div>
 
-      <div className="bg-white border border-[#D3DDD9] rounded-2xl overflow-hidden">
+      <div className="bg-white border border-[#E2D5EA] rounded-2xl overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-[#667570]">Loading verification queue...</div>
+          <div className="p-10 text-center text-sm text-[#7C5A8E]">Loading verification queue...</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#DCE5E1] bg-[#F1F5F3] text-[12px] font-medium text-[#43524E]">
+                <tr className="border-b border-[#EAE0F0] bg-[#F8F4FA] text-[12px] font-medium text-[#62317B]">
                   <th className="py-3.5 px-5">Clinician & facility</th>
                   <th className="py-3.5 px-4">Registration #</th>
                   <th className="py-3.5 px-4">Specialty & city</th>
@@ -297,35 +297,35 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                   <th className="py-3.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7EEEC] text-[14px]">
+              <tbody className="divide-y divide-[#EFE7F4] text-[14px]">
                 {visible.map((row) => (
-                  <tr key={row.doctorId} className="hover:bg-[#F5F7F6]/80 transition-colors">
+                  <tr key={row.doctorId} className="hover:bg-[#FAF7FC]/80 transition-colors">
                     <td className="py-4 px-5">
-                      <p className="font-medium text-[#111816]">{row.fullName}</p>
-                      <p className="text-xs text-[#43524E]">{row.role === 'REFERRING_DOCTOR' ? 'Referring doctor' : 'Receiving doctor'}</p>
-                      <p className="text-[12.5px] text-[#667570]">{row.facilityName}</p>
+                      <p className="font-medium text-[#3A1C4A]">{row.fullName}</p>
+                      <p className="text-xs text-[#62317B]">{row.role === 'REFERRING_DOCTOR' ? 'Referring doctor' : 'Receiving doctor'}</p>
+                      <p className="text-[12.5px] text-[#7C5A8E]">{row.facilityName}</p>
                     </td>
-                    <td className="py-4 px-4 font-mono tabular-nums text-[12.5px] text-[#43524E]">
+                    <td className="py-4 px-4 font-mono tabular-nums text-[12.5px] text-[#62317B]">
                       {row.registrationNumber}
                     </td>
-                    <td className="py-4 px-4 text-[13px] text-[#43524E]">
+                    <td className="py-4 px-4 text-[13px] text-[#62317B]">
                       {row.specialty} · {row.city}
                     </td>
-                    <td className="py-4 px-4 text-[12.5px] text-[#43524E] max-w-[220px]">
+                    <td className="py-4 px-4 text-[12.5px] text-[#62317B] max-w-[220px]">
                       {row.evidence ? (
-                        <span className="inline-flex items-center gap-1.5 text-[#0D5C54]">
+                        <span className="inline-flex items-center gap-1.5 text-[#62317B]">
                           <FileText className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">{row.evidence.documentType}</span>
                         </span>
                       ) : (
-                        <span className="text-[#8FA19B]">Registry verified</span>
+                        <span className="text-[#9D78B4]">Registry verified</span>
                       )}
                     </td>
                     <td className="py-4 px-4">
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-medium capitalize ${
                           row.verificationStatus === 'VERIFIED'
-                            ? 'bg-[#E6F4ED] text-[#0E6B47]'
+                            ? 'bg-[#F3E9FA] text-[#62317B]'
                             : row.verificationStatus === 'PENDING'
                               ? 'bg-[#FDF3E3] text-[#9A5508]'
                               : 'bg-[#FCEBEC] text-[#A62626]'
@@ -339,7 +339,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                         <button
                           type="button"
                           onClick={() => handleDecision(row.doctorId, 'VERIFY')}
-                          className="px-3.5 py-1.5 rounded-full bg-[#0E6B47] hover:bg-[#0A5236] text-white text-[12px] font-medium inline-flex items-center gap-1"
+                          className="px-3.5 py-1.5 rounded-full bg-[#62317B] hover:bg-[#4B2460] text-white text-[12px] font-medium inline-flex items-center gap-1"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Verify
@@ -349,7 +349,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                         <button
                           type="button"
                           onClick={() => handleDecision(row.doctorId, 'REJECT')}
-                          className="px-3.5 py-1.5 rounded-full border border-[#D3DDD9] hover:bg-[#FCEBEC] text-[#A62626] text-[12px] font-medium inline-flex items-center gap-1"
+                          className="px-3.5 py-1.5 rounded-full border border-[#E2D5EA] hover:bg-[#FCEBEC] text-[#A62626] text-[12px] font-medium inline-flex items-center gap-1"
                         >
                           <XCircle className="w-3.5 h-3.5" />
                           Reject
@@ -376,7 +376,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
       {/* Add Doctor Modal */}
       {addModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111816]/45 backdrop-blur-[1px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#3A1C4A]/45 backdrop-blur-[1px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-doctor-modal-title"
@@ -386,16 +386,16 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
             }
           }}
         >
-          <div className="w-full max-w-2xl bg-white border border-[#D3DDD9] rounded-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="px-6 py-5 border-b border-[#D3DDD9] flex items-center justify-between gap-4 shrink-0">
+          <div className="w-full max-w-2xl bg-white border border-[#E2D5EA] rounded-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-6 py-5 border-b border-[#E2D5EA] flex items-center justify-between gap-4 shrink-0">
               <div>
                 <h3
                   id="add-doctor-modal-title"
-                  className="font-display font-bold text-[19px] text-[#111816]"
+                  className="font-display font-bold text-[19px] text-[#3A1C4A]"
                 >
                   Add doctor to NHFR network
                 </h3>
-                <p className="text-[12.5px] text-[#667570] mt-0.5">
+                <p className="text-[12.5px] text-[#7C5A8E] mt-0.5">
                   Onboard a verified or pending clinician linked to an accredited facility.
                 </p>
               </div>
@@ -403,7 +403,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 type="button"
                 onClick={() => !submitting && setAddModalOpen(false)}
                 aria-label="Close modal"
-                className="p-1.5 rounded-full text-[#43524E] hover:bg-[#EBF1EE]"
+                className="p-1.5 rounded-full text-[#62317B] hover:bg-[#F3ECF7]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -418,7 +418,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label htmlFor="doc-full-name" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-full-name" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Full name
                   </label>
                   <input
@@ -434,7 +434,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-email" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-email" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Email address
                   </label>
                   <input
@@ -449,7 +449,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-phone" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-phone" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Phone number
                   </label>
                   <input
@@ -465,7 +465,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-role" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-role" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Account role
                   </label>
                   <select
@@ -482,7 +482,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-reg" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-reg" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Medical registration #
                   </label>
                   <input
@@ -498,7 +498,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label htmlFor="doc-facility" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-facility" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Facility
                   </label>
                   <select
@@ -520,7 +520,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-specialty" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-specialty" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Specialty
                   </label>
                   <select
@@ -538,7 +538,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-sub-specialty" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-sub-specialty" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Sub-specialty (optional)
                   </label>
                   <input
@@ -552,7 +552,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-exp" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-exp" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Experience (years)
                   </label>
                   <input
@@ -568,7 +568,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-fee" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-fee" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Consultation fee (INR)
                   </label>
                   <input
@@ -584,7 +584,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-city" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-city" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     City
                   </label>
                   <input
@@ -600,7 +600,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div>
-                  <label htmlFor="doc-status" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-status" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Verification status
                   </label>
                   <select
@@ -620,7 +620,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label htmlFor="doc-evidence" className="block text-[12.5px] font-medium text-[#43524E] mb-1.5">
+                  <label htmlFor="doc-evidence" className="block text-[12.5px] font-medium text-[#62317B] mb-1.5">
                     Credential document note (optional)
                   </label>
                   <input
@@ -634,21 +634,21 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="inline-flex items-center gap-2.5 text-[13.5px] text-[#43524E] cursor-pointer select-none">
+                  <label className="inline-flex items-center gap-2.5 text-[13.5px] text-[#62317B] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={form.acceptingReferrals}
                       onChange={(e) =>
                         setForm({ ...form, acceptingReferrals: e.target.checked })
                       }
-                      className="w-4 h-4 accent-[#0D5C54]"
+                      className="w-4 h-4 accent-[#62317B]"
                     />
                     <span>Available to receive incoming referrals in broadcast pools</span>
                   </label>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#E3EBE7] flex items-center justify-end gap-2.5">
+              <div className="pt-4 border-t border-[#EFE7F4] flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   disabled={submitting}
@@ -709,18 +709,18 @@ export function AdminRulesPage({ onToast }: { onToast: (msg: string) => void }) 
   return (
     <form onSubmit={handleSave} className="max-w-2xl space-y-8">
       <div>
-        <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+        <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
           Broadcast and timeout rules
         </h2>
-        <p className="text-[14.5px] text-[#43524E] mt-1.5">
+        <p className="text-[14.5px] text-[#62317B] mt-1.5">
           Tune wave fan-out sizing, escalation intervals, and patient-choice fallback deadlines.
         </p>
       </div>
 
-      <div className="pt-7 border-t border-[#D3DDD9] space-y-6">
+      <div className="pt-7 border-t border-[#E2D5EA] space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div>
-            <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+            <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
               Default wave size (doctors)
             </label>
             <input
@@ -733,7 +733,7 @@ export function AdminRulesPage({ onToast }: { onToast: (msg: string) => void }) 
             />
           </div>
           <div>
-            <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+            <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
               Wave escalation interval (min)
             </label>
             <input
@@ -748,7 +748,7 @@ export function AdminRulesPage({ onToast }: { onToast: (msg: string) => void }) 
             />
           </div>
           <div>
-            <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+            <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
               Urgent fallback timeout (min)
             </label>
             <input
@@ -763,7 +763,7 @@ export function AdminRulesPage({ onToast }: { onToast: (msg: string) => void }) 
             />
           </div>
           <div>
-            <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+            <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
               Routine fallback timeout (min)
             </label>
             <input
@@ -778,7 +778,7 @@ export function AdminRulesPage({ onToast }: { onToast: (msg: string) => void }) 
             />
           </div>
           <div>
-            <label className="block text-[13px] font-medium text-[#43524E] mb-1.5">
+            <label className="block text-[13px] font-medium text-[#62317B] mb-1.5">
               Max prescription size (MB)
             </label>
             <input
@@ -794,8 +794,8 @@ export function AdminRulesPage({ onToast }: { onToast: (msg: string) => void }) 
           </div>
         </div>
 
-        <div className="pt-5 border-t border-[#D3DDD9] flex flex-wrap items-center justify-between gap-4">
-          <p className="text-[13px] text-[#667570]">
+        <div className="pt-5 border-t border-[#E2D5EA] flex flex-wrap items-center justify-between gap-4">
+          <p className="text-[13px] text-[#7C5A8E]">
             Zero commission and pay-to-rank rules remain enforced across all matching pools.
           </p>
           <button
@@ -844,7 +844,7 @@ export function AdminAnalyticsPage({ onToast }: { onToast: (msg: string) => void
   };
 
   if (!data) {
-    return <div className="p-10 text-center text-sm text-[#667570]">Loading network analytics...</div>;
+    return <div className="p-10 text-center text-sm text-[#7C5A8E]">Loading network analytics...</div>;
   }
 
   const filteredEvents = data.auditEvents.filter((e) =>
@@ -854,45 +854,45 @@ export function AdminAnalyticsPage({ onToast }: { onToast: (msg: string) => void
   return (
     <div className="space-y-10">
       <div>
-        <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+        <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
           Network analytics and audit
         </h2>
-        <p className="text-[14.5px] text-[#43524E] mt-1.5">
+        <p className="text-[14.5px] text-[#62317B] mt-1.5">
           Real-time closed-loop throughput, fallback conversion, and append-only audit trails.
         </p>
       </div>
 
       {/* Open KPI Strip */}
-      <div className="py-7 border-y border-[#D3DDD9] grid grid-cols-2 lg:grid-cols-5 gap-y-6 gap-x-5 lg:divide-x divide-[#D3DDD9]">
+      <div className="py-7 border-y border-[#E2D5EA] grid grid-cols-2 lg:grid-cols-5 gap-y-6 gap-x-5 lg:divide-x divide-[#E2D5EA]">
         <div className="lg:pr-5">
-          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#111816] leading-none">
+          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#3A1C4A] leading-none">
             {data.kpis.totalReferrals}
           </p>
-          <p className="mt-2 text-[13px] text-[#43524E]">Total referrals</p>
+          <p className="mt-2 text-[13px] text-[#62317B]">Total referrals</p>
         </div>
         <div className="lg:px-5">
-          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#0E6B47] leading-none">
+          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#62317B] leading-none">
             {data.kpis.firstToAcceptFillRatePct}%
           </p>
-          <p className="mt-2 text-[13px] text-[#43524E]">First-to-accept fill</p>
+          <p className="mt-2 text-[13px] text-[#62317B]">First-to-accept fill</p>
         </div>
         <div className="lg:px-5">
-          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#34429E] leading-none">
+          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#C86774] leading-none">
             {data.kpis.patientFallbackRatePct}%
           </p>
-          <p className="mt-2 text-[13px] text-[#43524E]">Patient fallback</p>
+          <p className="mt-2 text-[13px] text-[#62317B]">Patient fallback</p>
         </div>
         <div className="lg:px-5">
-          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#111816] leading-none">
-            {data.kpis.medianAcceptMinutes} <span className="text-[14px] text-[#667570]">min</span>
+          <p className="font-mono tabular-nums text-[2rem] font-medium text-[#3A1C4A] leading-none">
+            {data.kpis.medianAcceptMinutes} <span className="text-[14px] text-[#7C5A8E]">min</span>
           </p>
-          <p className="mt-2 text-[13px] text-[#43524E]">Median accept time</p>
+          <p className="mt-2 text-[13px] text-[#62317B]">Median accept time</p>
         </div>
         <div className="lg:pl-5">
           <p className="font-mono tabular-nums text-[2rem] font-medium text-[#A62626] leading-none">
             {data.kpis.emergencyBypasses}
           </p>
-          <p className="mt-2 text-[13px] text-[#43524E]">Emergency bypasses</p>
+          <p className="mt-2 text-[13px] text-[#62317B]">Emergency bypasses</p>
         </div>
       </div>
 
@@ -900,28 +900,28 @@ export function AdminAnalyticsPage({ onToast }: { onToast: (msg: string) => void
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 text-[#9A5508]" />
-          <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+          <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
             Governance and complaint cases
           </h3>
         </div>
-        <div className="divide-y divide-[#D3DDD9] border-t border-[#D3DDD9]">
+        <div className="divide-y divide-[#E2D5EA] border-t border-[#E2D5EA]">
           {data.complaints.map((c) => (
             <div key={c.id} className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2.5">
-                  <span className="text-[13.5px] font-semibold text-[#111816]">{c.category}</span>
+                  <span className="text-[13.5px] font-semibold text-[#3A1C4A]">{c.category}</span>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[11.5px] font-medium capitalize ${
                       c.status === 'RESOLVED'
-                        ? 'bg-[#E6F4ED] text-[#0E6B47]'
+                        ? 'bg-[#F3E9FA] text-[#62317B]'
                         : 'bg-[#FDF3E3] text-[#9A5508]'
                     }`}
                   >
                     {c.status.replace(/_/g, ' ').toLowerCase()}
                   </span>
                 </div>
-                <p className="text-[14.5px] text-[#2B3A36] mt-1">{c.description}</p>
-                <p className="text-[12px] text-[#667570] mt-1">
+                <p className="text-[14.5px] text-[#4E2662] mt-1">{c.description}</p>
+                <p className="text-[12px] text-[#7C5A8E] mt-1">
                   Reporter: {c.reporterName} · {new Date(c.createdAt).toLocaleString()}
                 </p>
               </div>
@@ -943,8 +943,8 @@ export function AdminAnalyticsPage({ onToast }: { onToast: (msg: string) => void
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#0D5C54]" />
-            <h3 className="font-display font-semibold text-[18px] text-[#111816]">
+            <ShieldCheck className="w-4 h-4 text-[#62317B]" />
+            <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
               Append-only global audit log
             </h3>
           </div>
@@ -973,30 +973,30 @@ export function AdminAnalyticsPage({ onToast }: { onToast: (msg: string) => void
           </select>
         </div>
 
-        <div className="bg-white border border-[#D3DDD9] rounded-2xl overflow-hidden">
+        <div className="bg-white border border-[#E2D5EA] rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead>
-                <tr className="border-b border-[#DCE5E1] bg-[#F1F5F3] text-[12px] font-medium text-[#43524E]">
+                <tr className="border-b border-[#EAE0F0] bg-[#F8F4FA] text-[12px] font-medium text-[#62317B]">
                   <th className="py-3 px-5">Timestamp</th>
                   <th className="py-3 px-4">Event type</th>
                   <th className="py-3 px-4">Actor role</th>
                   <th className="py-3 px-5">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7EEEC]">
+              <tbody className="divide-y divide-[#EFE7F4]">
                 {filteredEvents.map((ev) => (
-                  <tr key={ev.id} className="hover:bg-[#F5F7F6]/70">
-                    <td className="py-3 px-5 font-mono tabular-nums text-[12px] text-[#667570] whitespace-nowrap">
+                  <tr key={ev.id} className="hover:bg-[#FAF7FC]/70">
+                    <td className="py-3 px-5 font-mono tabular-nums text-[12px] text-[#7C5A8E] whitespace-nowrap">
                       {new Date(ev.createdAt).toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 font-mono text-[12px] font-medium text-[#111816] whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-[12px] font-medium text-[#3A1C4A] whitespace-nowrap">
                       {ev.eventType}
                     </td>
-                    <td className="py-3 px-4 text-[#43524E] capitalize">
+                    <td className="py-3 px-4 text-[#62317B] capitalize">
                       {ev.actorRole.replace(/_/g, ' ').toLowerCase()}
                     </td>
-                    <td className="py-3 px-5 text-[#43524E]">
+                    <td className="py-3 px-5 text-[#62317B]">
                       {Object.entries(ev.metadata || {})
                         .map(([k, v]) => `${k}: ${String(v)}`)
                         .join(' · ') || '—'}
@@ -1143,12 +1143,12 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-5 pb-6 border-b border-[#D3DDD9]">
+      <div className="flex flex-wrap items-end justify-between gap-5 pb-6 border-b border-[#E2D5EA]">
         <div>
-          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#111816]">
+          <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
             Patient assignment queue
           </h2>
-          <p className="text-[14.5px] text-[#43524E] mt-1.5 max-w-2xl">
+          <p className="text-[14.5px] text-[#62317B] mt-1.5 max-w-2xl">
             Assign open referrals to verified receiving doctors. The queue checks for unassigned emergency referrals after 30 minutes and regular referrals after 3 hours.
           </p>
         </div>
@@ -1170,13 +1170,13 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
           className={`rounded-2xl border p-5 ${
             overdueEmergency > 0
               ? 'bg-[#FCEBEC] border-[#EFCFD2]'
-              : 'bg-white border-[#D3DDD9]'
+              : 'bg-white border-[#E2D5EA]'
           }`}
         >
-          <p className="text-[12.5px] font-medium text-[#667570]">Emergency overdue (30m+)</p>
+          <p className="text-[12.5px] font-medium text-[#7C5A8E]">Emergency overdue (30m+)</p>
           <p
             className={`mt-1.5 font-mono tabular-nums text-[28px] font-semibold leading-none ${
-              overdueEmergency > 0 ? 'text-[#A62626]' : 'text-[#111816]'
+              overdueEmergency > 0 ? 'text-[#A62626]' : 'text-[#3A1C4A]'
             }`}
           >
             {overdueEmergency}
@@ -1186,21 +1186,21 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
           className={`rounded-2xl border p-5 ${
             overdueRegular > 0
               ? 'bg-[#FFF7E6] border-[#F0DCAC]'
-              : 'bg-white border-[#D3DDD9]'
+              : 'bg-white border-[#E2D5EA]'
           }`}
         >
-          <p className="text-[12.5px] font-medium text-[#667570]">Regular overdue (3h+)</p>
+          <p className="text-[12.5px] font-medium text-[#7C5A8E]">Regular overdue (3h+)</p>
           <p
             className={`mt-1.5 font-mono tabular-nums text-[28px] font-semibold leading-none ${
-              overdueRegular > 0 ? 'text-[#9A6700]' : 'text-[#111816]'
+              overdueRegular > 0 ? 'text-[#9A6700]' : 'text-[#3A1C4A]'
             }`}
           >
             {overdueRegular}
           </p>
         </div>
-        <div className="rounded-2xl border bg-white border-[#D3DDD9] p-5">
-          <p className="text-[12.5px] font-medium text-[#667570]">Unassigned active referrals</p>
-          <p className="mt-1.5 font-mono tabular-nums text-[28px] font-semibold leading-none text-[#0D5C54]">
+        <div className="rounded-2xl border bg-white border-[#E2D5EA] p-5">
+          <p className="text-[12.5px] font-medium text-[#7C5A8E]">Unassigned active referrals</p>
+          <p className="mt-1.5 font-mono tabular-nums text-[28px] font-semibold leading-none text-[#62317B]">
             {unassignedCount}
           </p>
         </div>
@@ -1225,8 +1225,8 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
             onClick={() => setFilter(tab.id)}
             className={`px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
               filter === tab.id
-                ? 'bg-[#111816] text-white'
-                : 'bg-[#EBF1EE] text-[#43524E] hover:bg-[#DCE6E1] hover:text-[#111816]'
+                ? 'bg-[#3A1C4A] text-white'
+                : 'bg-[#F3ECF7] text-[#62317B] hover:bg-[#EAE0F0] hover:text-[#3A1C4A]'
             }`}
           >
             {tab.label}
@@ -1235,15 +1235,15 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
       </div>
 
       {/* Referrals Table */}
-      <div className="bg-white border border-[#D3DDD9] rounded-2xl overflow-hidden">
+      <div className="bg-white border border-[#E2D5EA] rounded-2xl overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-[14px] text-[#667570]">Loading referrals...</div>
+          <div className="p-8 text-center text-[14px] text-[#7C5A8E]">Loading referrals...</div>
         ) : visible.length === 0 ? (
-          <div className="p-8 text-center text-[14px] text-[#667570]">
+          <div className="p-8 text-center text-[14px] text-[#7C5A8E]">
             No referrals match this filter.
           </div>
         ) : (
-          <div className="divide-y divide-[#E7EEEC]">
+          <div className="divide-y divide-[#EFE7F4]">
             {visible.map((row) => {
               const canAssign = row.status !== 'CLOSED' && row.status !== 'CANCELLED';
               return (
@@ -1254,12 +1254,12 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
                       ? row.urgency === 'EMERGENCY'
                         ? 'bg-[#FCEBEC]/45'
                         : 'bg-[#FFF7E6]/45'
-                      : 'hover:bg-[#F5F7F6]/60'
+                      : 'hover:bg-[#FAF7FC]/60'
                   }`}
                 >
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[13px] font-semibold text-[#111816]">
+                      <span className="font-mono text-[13px] font-semibold text-[#3A1C4A]">
                         {row.referralCode}
                       </span>
                       <span
@@ -1268,12 +1268,12 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
                             ? 'bg-[#FCEBEC] text-[#A62626]'
                             : row.urgency === 'URGENT'
                               ? 'bg-[#FFF4E0] text-[#9A6700]'
-                              : 'bg-[#EBF1EE] text-[#43524E]'
+                              : 'bg-[#F3ECF7] text-[#62317B]'
                         }`}
                       >
                         {row.urgency}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#EDF2EF] text-[#43524E]">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F6F1FA] text-[#62317B]">
                         {row.status.replace(/_/g, ' ')}
                       </span>
                       {row.isOverdueForAdminAlert && (
@@ -1294,12 +1294,12 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
                       )}
                     </div>
 
-                    <p className="text-[14.5px] font-medium text-[#111816]">
+                    <p className="text-[14.5px] font-medium text-[#3A1C4A]">
                       {row.patient.fullName || `Patient (${row.patient.age}y ${row.patient.sex})`} &middot;{' '}
                       {row.specialty} &middot; {row.targetCity}
                     </p>
-                    <p className="text-[13px] text-[#43524E]">{row.triageSummary}</p>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#667570]">
+                    <p className="text-[13px] text-[#62317B]">{row.triageSummary}</p>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#7C5A8E]">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
                         Elapsed: {formatElapsed(row.elapsedMinutes)} (SLA:{' '}
@@ -1308,7 +1308,7 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
                       <span>From: {row.referringDoctor.fullName}</span>
                       <span>
                         Assigned:{' '}
-                        <strong className="font-medium text-[#111816]">
+                        <strong className="font-medium text-[#3A1C4A]">
                           {row.assignedDoctor ? row.assignedDoctor.fullName : 'Unassigned'}
                         </strong>
                       </span>
@@ -1335,7 +1335,7 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
       {/* Assign Doctor Modal */}
       {assignTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111816]/45 backdrop-blur-[1px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#3A1C4A]/45 backdrop-blur-[1px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="assign-doctor-title"
@@ -1344,18 +1344,18 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
           }}
         >
           <div
-            className="w-full max-w-lg bg-white border border-[#CFDAD5] rounded-2xl shadow-xl overflow-hidden"
+            className="w-full max-w-lg bg-white border border-[#D7C7E1] rounded-2xl shadow-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-[#E3EBE7] flex items-center justify-between gap-3">
+            <div className="px-6 py-4 border-b border-[#EFE7F4] flex items-center justify-between gap-3">
               <div>
                 <h3
                   id="assign-doctor-title"
-                  className="font-display font-semibold text-[18px] text-[#111816]"
+                  className="font-display font-semibold text-[18px] text-[#3A1C4A]"
                 >
                   {assignTarget.assignedDoctor ? 'Reassign doctor' : 'Assign doctor'}
                 </h3>
-                <p className="text-[12.5px] text-[#667570] mt-0.5">
+                <p className="text-[12.5px] text-[#7C5A8E] mt-0.5">
                   {assignTarget.referralCode} &middot; {assignTarget.urgency} &middot;{' '}
                   {assignTarget.specialty}
                 </p>
@@ -1365,7 +1365,7 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
                 onClick={() => setAssignTarget(null)}
                 disabled={submitting}
                 aria-label="Close modal"
-                className="p-1.5 rounded-full hover:bg-[#EBF1EE] text-[#43524E]"
+                className="p-1.5 rounded-full hover:bg-[#F3ECF7] text-[#62317B]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1381,7 +1381,7 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
               <div>
                 <label
                   htmlFor="assign-doctor-select"
-                  className="block text-[13px] font-medium text-[#111816] mb-1.5"
+                  className="block text-[13px] font-medium text-[#3A1C4A] mb-1.5"
                 >
                   Select verified doctor
                 </label>
@@ -1389,7 +1389,7 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
                   id="assign-doctor-select"
                   value={selectedDoctorId}
                   onChange={(e) => setSelectedDoctorId(e.target.value)}
-                  className="w-full rounded-xl border border-[#CFDAD5] bg-white px-3.5 py-2.5 text-[14px] text-[#111816] focus:outline-none focus:border-[#0D5C54]"
+                  className="w-full rounded-xl border border-[#D7C7E1] bg-white px-3.5 py-2.5 text-[14px] text-[#3A1C4A] focus:outline-none focus:border-[#62317B]"
                   required
                 >
                   <option value="" disabled>
@@ -1407,14 +1407,14 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
                     <button type="button" className="underline" onClick={loadDoctors}>Retry</button>
                   </p>
                 ) : eligibleDoctors.length === 0 && (
-                  <p className="mt-2 text-xs text-[#667570]">No eligible doctors available.</p>
+                  <p className="mt-2 text-xs text-[#7C5A8E]">No eligible doctors available.</p>
                 )}
               </div>
 
               <div>
                 <label
                   htmlFor="assign-note-input"
-                  className="block text-[13px] font-medium text-[#111816] mb-1.5"
+                  className="block text-[13px] font-medium text-[#3A1C4A] mb-1.5"
                 >
                   Admin note (optional)
                 </label>
@@ -1425,7 +1425,7 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
                   value={assignNote}
                   onChange={(e) => setAssignNote(e.target.value)}
                   placeholder="Reason for manual assignment or handover instruction..."
-                  className="w-full rounded-xl border border-[#CFDAD5] bg-white px-3.5 py-2.5 text-[14px] text-[#111816] focus:outline-none focus:border-[#0D5C54]"
+                  className="w-full rounded-xl border border-[#D7C7E1] bg-white px-3.5 py-2.5 text-[14px] text-[#3A1C4A] focus:outline-none focus:border-[#62317B]"
                 />
               </div>
 
