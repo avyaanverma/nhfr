@@ -1,27 +1,41 @@
-# NHFR — National Healthcare Referral System
+# NHFR · National Healthcare Referral System
 
-Open `/demo` to choose a fictional patient, referring doctor, receiving doctor or admin without signing in. Existing sign-in and signup links also show the role picker. Public visitors can use all demo roles. Never enter real patient data.
+NHFR is an interactive demo of how a patient referral moves from one doctor to another. Switch roles to see who can accept a referral, what the patient sees, and how the referring doctor follows up.
 
-The admin Assignments page at `/admin/referrals` checks for unassigned emergency cases after 30 minutes and other cases after three hours. Checks run on requests, including queue refreshes. There is no independent timer. Emergency transfers must proceed directly.
+**[Try the demo](https://nhfr.vercel.app/demo)** · [Explore the workflow](https://nhfr.vercel.app/workflow) · [Browse the specialist directory](https://nhfr.vercel.app/directory)
+
+> **Use fictional data only.** Anyone can explore the demo roles. Never enter real patient details or upload medical records. Do not use this demo for clinical care or emergencies.
+
+## Follow a referral
+
+1. **Referring doctor** — Choose **Refer patient** and select a sample patient. Send a referral directly to a specialist or offer it to several eligible doctors.
+2. **Receiving doctor** — Review incoming offers and assigned cases. After a visit, record the outcome for the referring doctor.
+3. **Patient** — Open the referral tracker to check the status and see which doctor is handling the case.
+4. **Administrator** — Review unassigned referrals and assign an eligible doctor.
 
 ## Run locally
 
-Use Node.js 24 and npm. Run `npm ci`, then `NHFR_DEMO_MODE=true npm run dev` and open http://localhost:3000. PGlite initializes the isolated demo schema on first use. Run `node --import tsx --test tests/*.test.ts` to test both the demo and the retained account backend.
+Use Node.js 24.12 or later in the 24.x series and npm. From the repository root, run `npm ci`, then start the demo with the command for your shell.
 
-## Demo isolation
+**PowerShell**
 
-Set `NHFR_DEMO_MODE=true` on the server for this frontend. With the target database configured, run `NHFR_DEMO_MODE=true node --import tsx scripts/setup-demo.ts` before deploying. This creates and seeds the separate `nhfr_demo` schema. The public demo ignores account sessions and disables signup and login. Account records remain in the original schema. Restoring private operation also requires restoring the account frontend and applying migration 004 to the account schema.
+```powershell
+$env:NHFR_DEMO_MODE = "true"
+npm run dev
+```
 
-## Repository layout
+**macOS or Linux**
 
-- The root Vite app uses React pages in `src/pages` and components in `src/components`.
-- The `api` workspace exposes the Express routes in `src/api-app.ts` on Vercel. Local development uses `server.ts`.
-- The `src/db` workspace contains the Drizzle schema, database clients and seed data. Apply the SQL files in `supabase/migrations` in order for a new Supabase database. The second migration blocks direct access by browser roles. Apply 003_accounts.sql before switching to account sign-in. Admin credentials are provisioned separately by the database operator.
+```sh
+NHFR_DEMO_MODE=true npm run dev
+```
 
-Run `npm run lint` for TypeScript and `npm run build` for the web build. Deploy from the repository root. Check `/api/v1/health` and `/api/v1/public/stats` to verify the API and database.
+Open [localhost:3000/demo](http://localhost:3000/demo). A fresh checkout uses a local database with sample data. Leave external database credentials unset.
 
-## Deployment
+## Development checks
 
-Vercel runs the API in Mumbai. Its Supabase integration supplies the production-only POSTGRES_URL for the transaction pooler. Use POSTGRES_URL_NON_POOLING for migrations. The API verifies the pooler certificate with the [Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt) in src/db. Set PRESCRIPTION_SIGNING_SECRET for consistent signed links across instances.
-
-Local development and previews without database credentials use PGlite. Keep production credentials server-side.
+| Command | Purpose |
+| --- | --- |
+| `npm run lint` | Check TypeScript types |
+| `node --import tsx --test tests/*.test.ts` | Run the test suite |
+| `npm run build` | Build the web app |
