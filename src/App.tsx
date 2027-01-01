@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { apiRequest, setDemoPersona } from './lib/api.ts';
 import { AppShell, getNavForRole, PERSONA_OPTIONS } from './components/layout/AppShell.tsx';
+import { LanguageSwitcher } from './components/layout/LanguageSwitcher.tsx';
+import { useLanguage } from './lib/i18n.tsx';
 import {
   DemoRolesPage,
   LandingPage,
@@ -33,26 +35,26 @@ import {
 } from './pages/AdminPages.tsx';
 import type { ActiveActor, DemoPersonaKey, NotificationItem, UserRole } from './types/nhfr.ts';
 
-function getPageTitle(path: string): string {
-  if (path === '/doctor/dashboard') return 'Referring Doctor Overview';
-  if (path === '/doctor/referrals/new' || path === '/provider/referrals/new') return 'New Broadcast Referral';
-  if (path.startsWith('/doctor/referrals/') || path.startsWith('/provider/referrals/')) return 'Live Broadcast Tracking Room';
-  if (path === '/provider/sent') return 'Sent referrals';
-  if (path === '/provider/pool') return 'Live Incoming Referral Pool';
-  if (path === '/provider/assigned') return 'Assigned Cases';
-  if (path.startsWith('/provider/cases/')) return 'Unlocked Clinical Workspace';
-  if (path === '/patient/dashboard') return 'My Referrals';
-  if (path.startsWith('/patient/referrals/') && path.endsWith('/choose')) return 'Choose Your Specialist';
-  if (path.startsWith('/patient/referrals/')) return 'Live Referral Tracker';
-  if (path === '/admin/verification') return 'Provider Verification Queue';
-  if (path === '/admin/referrals') return 'Patient Assignment Queue';
-  if (path === '/admin/rules') return 'Broadcast & Timeout Rules';
-  if (path === '/admin/analytics') return 'Network Analytics & Audit';
-  if (path === '/directory') return 'Verified Specialist Directory';
-  return 'NHRF Platform';
+export function getPageTitle(path: string, t: (key: string) => string): string {
+  if (path === '/doctor/dashboard') return t('pageTitle.doctorDashboard');
+  if (path === '/doctor/referrals/new' || path === '/provider/referrals/new') return t('pageTitle.doctorNew');
+  if (path.startsWith('/doctor/referrals/') || path.startsWith('/provider/referrals/')) return t('pageTitle.doctorBroadcast');
+  if (path === '/provider/sent') return t('pageTitle.providerSent');
+  if (path === '/provider/pool') return t('pageTitle.providerPool');
+  if (path === '/provider/assigned') return t('pageTitle.providerAssigned');
+  if (path.startsWith('/provider/cases/')) return t('pageTitle.providerCase');
+  if (path === '/patient/dashboard') return t('pageTitle.patientDashboard');
+  if (path.startsWith('/patient/referrals/') && path.endsWith('/choose')) return t('pageTitle.patientChoose');
+  if (path.startsWith('/patient/referrals/')) return t('pageTitle.patientTracker');
+  if (path === '/admin/verification') return t('pageTitle.adminVerification');
+  if (path === '/admin/referrals') return t('pageTitle.adminAssignments');
+  if (path === '/admin/rules') return t('pageTitle.adminRules');
+  if (path === '/admin/analytics') return t('pageTitle.adminAnalytics');
+  if (path === '/directory') return t('pageTitle.directory');
+  return t('pageTitle.default');
 }
 
-function canOpenWorkspace(path: string, role: UserRole) {
+export function canOpenWorkspace(path: string, role: UserRole) {
   if (path === '/directory') return true;
 
   switch (role) {
@@ -71,7 +73,7 @@ function canOpenWorkspace(path: string, role: UserRole) {
   }
 }
 
-function demoRoleForPath(path: string, selected: DemoPersonaKey | null): DemoPersonaKey | null {
+export function demoRoleForPath(path: string, selected: DemoPersonaKey | null): DemoPersonaKey | null {
   if (path.startsWith('/doctor/')) return 'dr_sharma';
   if (path.startsWith('/provider/')) return selected === 'dr_nair' ? selected : 'dr_patel';
   if (path.startsWith('/patient/')) return 'patient_aarav';
@@ -86,6 +88,7 @@ function getStoredRole(): DemoPersonaKey | null {
 }
 
 export default function App() {
+  const { t } = useLanguage();
   const [path, setPath] = useState<string>(() => window.location.pathname || '/');
   const [referralPatientId, setReferralPatientId] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState(getStoredRole);
@@ -201,10 +204,13 @@ export default function App() {
   if (!actor) {
     if (actorError) {
       return (
-        <div className="min-h-screen bg-[#FAF7FC] flex items-center justify-center px-6">
+        <div className="min-h-screen bg-[#FAF7FC] flex items-center justify-center px-6 relative">
+          <div className="fixed top-4 right-4 z-50">
+            <LanguageSwitcher />
+          </div>
           <div className="max-w-md w-full bg-white border border-[#E2D5EA] rounded-2xl p-8 space-y-4 text-center">
             <h1 className="font-display font-semibold text-lg text-[#3A1C4A]">
-              Could not connect to workspace
+              {t('common.connectionError')}
             </h1>
             <p className="text-[13.5px] text-[#62317B] leading-relaxed">
               {actorError}
@@ -215,14 +221,14 @@ export default function App() {
                 onClick={() => setWorkspaceAttempt(value => value + 1)}
                 className="ts-button !min-block-size-[2.4rem] !text-[13px]"
               >
-                <span>Retry connection</span>
+                <span>{t('common.retry')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/')}
                 className="ts-button-ghost !min-block-size-[2.4rem] !text-[13px]"
               >
-                Back to landing
+                {t('common.backLanding')}
               </button>
             </div>
           </div>
@@ -231,8 +237,11 @@ export default function App() {
     }
 
     return (
-      <div className="min-h-screen bg-[#FAF7FC] flex items-center justify-center text-sm text-[#7C5A8E]">
-        Connecting to NHRF Clinical Workspace...
+      <div className="min-h-screen bg-[#FAF7FC] flex items-center justify-center text-sm text-[#7C5A8E] relative">
+        <div className="fixed top-4 right-4 z-50">
+          <LanguageSwitcher />
+        </div>
+        {t('common.connecting')}
       </div>
     );
   }
@@ -321,7 +330,7 @@ export default function App() {
         onSwitchPersona={handleSelectPersona}
         actor={actor}
         currentPath={workspacePath}
-        pageTitle={getPageTitle(workspacePath)}
+        pageTitle={getPageTitle(workspacePath, t)}
         notifications={notifications}
         onNavigate={navigate}
         onMarkAllRead={handleMarkAllRead}

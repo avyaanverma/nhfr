@@ -13,39 +13,41 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { ReferralStatus, ReferralUrgency } from '../../types/nhfr.ts';
+import { useLanguage } from '../../lib/i18n.tsx';
 
 export function StatusBadge({ status }: { status: ReferralStatus }) {
+  const { t } = useLanguage();
   const styles: Record<ReferralStatus, { label: string; cls: string }> = {
     BROADCASTING: {
-      label: 'Broadcasting',
+      label: t('status.BROADCASTING'),
       cls: 'bg-[#FDF3E3] text-[#9A5508]',
     },
     ACCEPTED: {
-      label: 'Accepted',
+      label: t('status.ACCEPTED'),
       cls: 'bg-[#F3E9FA] text-[#62317B]',
     },
     PATIENT_CHOICE_OPEN: {
-      label: 'Patient choice open',
+      label: t('status.PATIENT_CHOICE_OPEN'),
       cls: 'bg-[#FFF0EE] text-[#C86774]',
     },
     PATIENT_SELECTED: {
-      label: 'Patient selected',
+      label: t('status.PATIENT_SELECTED'),
       cls: 'bg-[#FFF0EE] text-[#C86774]',
     },
     ATTENDED: {
-      label: 'Attended',
+      label: t('status.ATTENDED'),
       cls: 'bg-[#F3E9FA] text-[#62317B]',
     },
     CLOSED: {
-      label: 'Closed',
+      label: t('status.CLOSED'),
       cls: 'bg-[#F3E9FA] text-[#62317B]',
     },
     EMERGENCY_BYPASS: {
-      label: 'Emergency bypass',
+      label: t('status.EMERGENCY_BYPASS'),
       cls: 'bg-[#FCEBEC] text-[#A62626]',
     },
     CANCELLED: {
-      label: 'Cancelled',
+      label: t('status.CANCELLED'),
       cls: 'bg-[#F3ECF7] text-[#62317B]',
     },
   };
@@ -71,11 +73,12 @@ export function StatusBadge({ status }: { status: ReferralStatus }) {
 }
 
 export function UrgencyBadge({ urgency }: { urgency: ReferralUrgency }) {
+  const { t } = useLanguage();
   if (urgency === 'EMERGENCY') {
     return (
       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#FCEBEC] text-[#A62626] whitespace-nowrap shrink-0">
         <AlertTriangle className="w-3 h-3 shrink-0" />
-        Emergency
+        {t('urgency.EMERGENCY')}
       </span>
     );
   }
@@ -83,13 +86,13 @@ export function UrgencyBadge({ urgency }: { urgency: ReferralUrgency }) {
     return (
       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#FDF3E3] text-[#9A5508] whitespace-nowrap shrink-0">
         <Clock className="w-3 h-3 shrink-0" />
-        Urgent
+        {t('urgency.URGENT')}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#F3ECF7] text-[#62317B] whitespace-nowrap shrink-0">
-      Routine
+      {t('urgency.ROUTINE')}
     </span>
   );
 }

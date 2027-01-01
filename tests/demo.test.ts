@@ -64,6 +64,8 @@ test('password-free demo, alert thresholds, assignment and reassignment', async 
   await call('admin/referrals/' + find('CLOSED') + '/assign', 'nhfr_admin', 409, {doctorId: patel});
   const assignment = await call(route, 'nhfr_admin', 200, {doctorId: patel, note: 'Test assignment'});
   assert.equal(assignment.referral.assignedDoctor.id, patel);
+  const { notifications: assignedNotifications } = await call('notifications', 'dr_patel');
+  assert.ok(assignedNotifications.some((n: { referralId: string; body: string }) => n.referralId === id && n.body.includes('NHRS Admin assigned')));
   const { url } = await call('referrals/' + id + '/prescription-url', 'dr_patel', 200, {});
   const image = new URL(url, base);
   assert.equal((await fetch(image)).status, 200);

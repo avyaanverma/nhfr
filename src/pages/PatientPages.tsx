@@ -11,6 +11,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
+import { useLanguage } from '../lib/i18n.tsx';
 import {
   CountdownTimer,
   StatusBadge,
@@ -22,6 +23,7 @@ export function PatientDashboardPage({
 }: {
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useLanguage();
   const [patientId, setPatientId] = useState<string | null>(null);
   const [referrals, setReferrals] = useState<ReferralSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,10 +48,10 @@ export function PatientDashboardPage({
     <div className="space-y-8">
       <div>
         <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
-          My referrals
+          {t('pageTitle.patientDashboard')}
         </h2>
         <p className="text-[14.5px] text-[#62317B] mt-1.5">
-          Follow specialist confirmations, review your sharing consent, or choose your own doctor if fallback opens.
+          {t('patient.subtitle')}
         </p>
       </div>
 
@@ -62,10 +64,10 @@ export function PatientDashboardPage({
       )}
 
       {loading ? (
-        <div className="py-10 text-center text-sm text-[#7C5A8E]">Loading your referrals...</div>
+        <div className="py-10 text-center text-sm text-[#7C5A8E]">{t('patient.loading')}</div>
       ) : referrals.length === 0 ? (
         <div className="py-16 text-center text-[15px] text-[#7C5A8E] border-t border-[#E2D5EA]">
-          You have no active referrals at the moment.
+          {t('patient.empty')}
         </div>
       ) : (
         <div className="divide-y divide-[#E2D5EA] border-t border-[#E2D5EA]">
@@ -82,23 +84,23 @@ export function PatientDashboardPage({
                   <StatusBadge status={r.status} />
                 </div>
                 <h3 className="font-display font-semibold text-[19px] text-[#3A1C4A]">
-                  {r.specialty} consultation · Referred by {r.referringDoctor.fullName}
+                  {r.specialty} {t('patient.consultation')} · {t('patient.referredBy')} {r.referringDoctor.fullName}
                 </h3>
                 <p className="text-[14px] text-[#62317B]">
                   {r.status === 'BROADCASTING' && (
                     <>
-                      Notifying verified {r.specialty} doctors near {r.targetCity} · Window closes in{' '}
+                      {t('patient.notifying')} {r.specialty} {t('patient.doctorsNear')} {r.targetCity} · {t('patient.windowClosesIn')}{' '}
                       <CountdownTimer deadlineIso={r.responseDeadlineAt} compact />
                     </>
                   )}
                   {r.status === 'PATIENT_CHOICE_OPEN' && (
                     <span className="text-[#C86774] font-medium">
-                      No doctor confirmed in time. You can choose a verified specialist directly now.
+                      {t('patient.noDoctorConfirmed')}
                     </span>
                   )}
                   {r.assignedDoctor && (
                     <span>
-                      Confirmed with {r.assignedDoctor.fullName} at {r.assignedDoctor.facilityName}
+                      {t('patient.confirmedWith')} {r.assignedDoctor.fullName} {t('patient.at')} {r.assignedDoctor.facilityName}
                     </span>
                   )}
                 </p>
@@ -111,7 +113,7 @@ export function PatientDashboardPage({
                     onClick={() => onNavigate(`/patient/referrals/${r.id}/choose`)}
                     className="ts-button !bg-[#C86774]"
                   >
-                    <span>Choose doctor</span>
+                    <span>{t('patient.chooseDoctor')}</span>
                   </button>
                 )}
                 <button
@@ -119,7 +121,7 @@ export function PatientDashboardPage({
                   onClick={() => onNavigate(`/patient/referrals/${r.id}`)}
                   className="ts-button-ghost"
                 >
-                  Track progress
+                  {t('patient.trackProgress')}
                 </button>
               </div>
             </div>

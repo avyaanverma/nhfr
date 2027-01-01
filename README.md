@@ -1,6 +1,6 @@
-# NHFR · National Healthcare Referral System
+# NHRS · National Health Referral System
 
-NHFR is an interactive demo of how a patient referral moves from one doctor to another. Switch roles to see who can accept a referral, what the patient sees, and how the referring doctor follows up.
+NHRS is an interactive demo of how a patient referral moves from one doctor to another. Switch roles to see who can accept a referral, what the patient sees, and how the referring doctor follows up.
 
 **[Try the demo](https://nhfr.vercel.app/demo)** · [Explore the workflow](https://nhfr.vercel.app/workflow) · [Browse the specialist directory](https://nhfr.vercel.app/directory)
 
@@ -37,5 +37,8 @@ Open [localhost:3000/demo](http://localhost:3000/demo). A fresh checkout uses a 
 | Command | Purpose |
 | --- | --- |
 | `npm run lint` | Check TypeScript types |
-| `node --import tsx --test tests/*.test.ts` | Run the test suite |
+| `npm test` | Run API integration and multilingual UI regression tests |
 | `npm run build` | Build the web app |
+| `npm run test:build` | Verify built assets, SEO files and Vercel routing configuration |
+
+Pull requests and pushes to `main` run all four checks on Node.js 24 and 26. The canonical repository keeps the existing React app, API and database npm workspaces together; `api/index.ts` is the Vercel function entry point. Keep production credentials out of tests and use isolated PGlite demo data.

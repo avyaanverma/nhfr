@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   Building2,
   CheckCircle2,
@@ -20,6 +19,11 @@ import { PERSONA_OPTIONS } from '../components/layout/AppShell.tsx';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher.tsx';
 import { EmergencyTicker } from '../components/layout/EmergencyTicker.tsx';
 import { useLanguage } from '../lib/i18n.tsx';
+import {
+  ROLE_VIEWS_BY_LANG,
+  ROUTE_STOPS_BY_LANG,
+  WORKFLOW_COPY_BY_LANG,
+} from '../lib/public-copy.ts';
 import type { DemoPersonaKey, DirectoryDoctor } from '../types/nhfr.ts';
 
 interface PublicStats {
@@ -29,101 +33,6 @@ interface PublicStats {
   activeBroadcastsCount: number;
   emergencyHubs: { id: string; name: string; city: string; emergencyPhone: string }[];
 }
-
-const ROUTE_STOPS = [
-  {
-    id: 'created',
-    label: 'Created',
-    summary: 'Referring clinician records explicit patient consent, urgency, anonymized triage summary, and optional prescription image.',
-    visibility: 'Consent recorded. Prescription stays encrypted.',
-  },
-  {
-    id: 'broadcast',
-    label: 'Wave broadcast',
-    summary: 'Matching NMC-verified specialists in the chosen city and radius receive the anonymized summary at the same time.',
-    visibility: 'No patient name, phone number, or ABHA ID leaves the room.',
-  },
-  {
-    id: 'claim',
-    label: 'Atomic claim',
-    summary: 'The first specialist to accept wins an atomic lock. Every other offer closes automatically so two hospitals never double-book.',
-    visibility: 'Full notes and 15-minute signed prescription unlock for the winner only.',
-  },
-  {
-    id: 'attended',
-    label: 'Visit attended',
-    summary: 'The receiving team marks the patient as attended when they arrive at the facility, updating the referring clinician and patient.',
-    visibility: 'Live status syncs across every workspace.',
-  },
-  {
-    id: 'closed',
-    label: 'Closed',
-    summary: 'A short outcome summary returns to the referring clinician and the patient, completing the closed-loop referral record.',
-    visibility: 'Append-only audit trail retained for governance review.',
-  },
-];
-
-const ROLE_VIEWS: {
-  persona: DemoPersonaKey;
-  label: string;
-  heading: string;
-  description: string;
-  sees: string[];
-  action: string;
-}[] = [
-  {
-    persona: 'dr_sharma',
-    label: 'Referring doctor',
-    heading: 'Send once, watch the pool respond live.',
-    description:
-      'Replace one-to-one phone calls with wave-based targeting across verified specialists. Track notified, viewed, declined, and info-requested counts in real time.',
-    sees: [
-      'Patient record, consent checkbox, and prescription upload',
-      'Live countdown timer with demo timeout trigger',
-      'Assigned specialist details and closed-loop outcome note',
-    ],
-    action: 'Open doctor console',
-  },
-  {
-    persona: 'dr_patel',
-    label: 'Receiving specialist',
-    heading: 'Triage fast, claim atomically.',
-    description:
-      'Review clean anonymized summaries sorted by urgency. One tap claims the case via database lock, declines with a reason, or asks the referring doctor a question.',
-    sees: [
-      'Anonymized age, sex, city, specialty, and triage summary',
-      'Online availability toggle for incoming broadcasts',
-      'Unlocked patient details and lightbox prescription after accept',
-    ],
-    action: 'Open incoming pool',
-  },
-  {
-    persona: 'patient_aarav',
-    label: 'Patient portal',
-    heading: 'Know where care stands at every step.',
-    description:
-      'Follow a five-step tracker from creation to closure. If no specialist accepts before the window ends, choose any verified doctor yourself without restarting.',
-    sees: [
-      'Five-step referral journey with live countdown',
-      'Confirmed doctor, facility address, phone, and OPD fee',
-      'Consent scope record and direct specialist fallback picker',
-    ],
-    action: 'Open patient tracker',
-  },
-  {
-    persona: 'nhfr_admin',
-    label: 'NHRF governance',
-    heading: 'Verify credentials, tune rules, audit everything.',
-    description:
-      'Onboard and verify clinicians before they enter broadcast pools. Adjust default wave sizes and fallback deadlines without touching referral records.',
-    sees: [
-      'Verification queue with NMC registration and add-doctor flow',
-      'Wave size, escalation interval, and timeout rules',
-      'Complaints desk and append-only global audit log',
-    ],
-    action: 'Open admin console',
-  },
-];
 
 export function PublicHeader({
   currentPath,
@@ -222,26 +131,19 @@ export function PublicHeader({
         <button
           type="button"
           onClick={() => onNavigate('/')}
-          className="flex items-center gap-2.5 text-left min-w-0 shrink-0 focus-visible:outline-2 focus-visible:outline-[#62317B] rounded"
+          className="text-left min-w-0 shrink-0 focus-visible:outline-2 focus-visible:outline-[#62317B] rounded"
         >
-          <img
-            src="/assets/pixiclinic-logo.png"
-            alt="PixiClinic & Hospital logo"
-            className="h-9 sm:h-10 w-auto object-contain shrink-0"
-          />
-          <div className="min-w-0 hidden sm:block">
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-display font-bold text-[1.15rem] tracking-[-0.025em] text-[#3A1C4A] whitespace-nowrap">
-                NHRF
-              </span>
-              <span className="hidden lg:inline text-[12.5px] font-medium text-[#62317B] whitespace-nowrap">
-                – National Health Referral System
-              </span>
-            </div>
-            <p className="text-[10.5px] font-medium text-[#62317B] leading-tight whitespace-nowrap">
-              Powered by PixiClinic
-            </p>
+          <div className="flex items-baseline gap-2">
+            <span className="font-display font-bold text-[1.28rem] tracking-[-0.025em] text-[#3A1C4A] whitespace-nowrap">
+              NHRS
+            </span>
+            <span className="hidden sm:inline text-[13px] font-medium text-[#62317B] whitespace-nowrap">
+              – National Health Referral System
+            </span>
           </div>
+          <p className="text-[11px] font-medium text-[#62317B] leading-tight whitespace-nowrap">
+            {t('hero.powered')}
+          </p>
         </button>
 
         <nav className="hidden md:flex items-center gap-8 text-[15px] font-[460] text-[#62317B]">
@@ -335,7 +237,7 @@ export function PublicHeader({
                     {t('nav.chooseRole')}
                   </p>
                 <p className="text-[11px] text-[#7C5A8E] mt-0.5">
-                  NHRF – National Health Referral System
+                  NHRS – National Health Referral System
                 </p>
               </div>
               <div className="p-1.5 space-y-0.5">
@@ -445,6 +347,9 @@ export function LandingPage({
               <p className="text-[16px] lg:text-[17px] text-[#62317B] leading-[1.6] max-w-[56ch] mx-auto">
                 {t('hero.subtitle')}
               </p>
+              <p role="note" className="text-[13px] text-[#62317B] max-w-[56ch] mx-auto">
+                {t('demo.fictional')}
+              </p>
 
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
                 <button
@@ -496,7 +401,7 @@ export function LandingPage({
                 <circle cx="940" cy="122" r="5" fill="rgba(255,255,255,0.9)" />
               </svg>
               <p className="absolute bottom-5 left-6 right-6 text-[13px] text-white/90 flex flex-wrap items-center justify-between gap-2">
-                <span>Referring clinic to confirmed specialist, tracked end to end.</span>
+                <span>{t('hero.caption')}</span>
                 {stats?.emergencyHubs?.[0] && (
                   <span className="font-mono tabular-nums text-white">
                     24x7 hub: {stats.emergencyHubs[0].name} ({stats.emergencyHubs[0].emergencyPhone})
@@ -583,28 +488,6 @@ export function LandingPage({
             </div>
           </section>
 
-          {/* Section 7: Consequence — Emergency Bypass */}
-          <section className="bg-[#FCEBEC] border-b border-[#EFCFD2]">
-            <div className="px-5 lg:px-10 py-12 lg:py-14 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="flex items-start gap-3.5 max-w-3xl">
-                <AlertTriangle className="w-5 h-5 text-[#A62626] mt-0.5 shrink-0" />
-                <div>
-                  <h2 className="font-display font-semibold text-[18px] text-[#7E1B1B]">
-                    {t('emergency.title')}
-                  </h2>
-                  <p className="mt-1 text-[14.5px] text-[#8F2828] leading-relaxed">
-                    {t('emergency.body')}
-                  </p>
-                </div>
-              </div>
-              {stats?.emergencyHubs?.[0] && (
-                <div className="shrink-0 font-mono tabular-nums text-[14px] font-medium text-[#7E1B1B]">
-                  {stats.emergencyHubs[0].name}: {stats.emergencyHubs[0].emergencyPhone}
-                </div>
-              )}
-            </div>
-          </section>
-
           {/* Section 8: Continue */}
           <section className="px-5 lg:px-10 py-16 lg:py-24">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-14 border-b border-[#E2D5EA]">
@@ -643,7 +526,7 @@ export function LandingPage({
                 />
                 <div className="space-y-0.5">
                   <p className="font-semibold text-[#3A1C4A]">
-                    NHRF – National Health Referral System
+                    NHRS – National Health Referral System
                   </p>
                   <p className="italic">
                     &ldquo;For the doctors, by the doctors, and with the doctors.&rdquo;
@@ -685,9 +568,14 @@ export function PublicWorkflowPage({
   onNavigate: (path: string) => void;
   onSelectPersona: (persona: DemoPersonaKey) => void;
 }) {
-  const [activeStop, setActiveStop] = useState(ROUTE_STOPS[1]);
-  const [activeRole, setActiveRole] = useState(ROLE_VIEWS[0]);
-  const { t } = useLanguage();
+  const [activeStopId, setActiveStopId] = useState('broadcast');
+  const [activeRolePersona, setActiveRolePersona] = useState<DemoPersonaKey>('dr_sharma');
+  const { lang, t } = useLanguage();
+  const routeStops = ROUTE_STOPS_BY_LANG[lang];
+  const roleViews = ROLE_VIEWS_BY_LANG[lang];
+  const copy = WORKFLOW_COPY_BY_LANG[lang];
+  const activeStop = routeStops.find((s) => s.id === activeStopId) ?? routeStops[1];
+  const activeRole = roleViews.find((r) => r.persona === activeRolePersona) ?? roleViews[0];
 
   return (
     <div className="bg-[#FAF7FC] text-[#3A1C4A]">
@@ -713,10 +601,10 @@ export function PublicWorkflowPage({
         <section id="route" className="scroll-mt-[116px] px-5 lg:px-10 py-14 lg:py-20 border-b border-[#E2D5EA]">
           <div className="max-w-2xl">
             <h2 className="ts-title text-[clamp(1.85rem,3.4vw,2.75rem)] text-[#3A1C4A]">
-              Every referral follows one visible route.
+              {copy.routeTitle}
             </h2>
             <p className="mt-3 text-[15.5px] text-[#62317B] leading-relaxed">
-              Select a stop along the path to inspect what changes and which details stay locked at that stage.
+              {copy.routeSubtitle}
             </p>
           </div>
 
@@ -726,13 +614,13 @@ export function PublicWorkflowPage({
                 <div className="lg:hidden absolute left-[7px] top-3 bottom-3 w-[1.5px] bg-[#CCB6DA]" />
                 <div className="hidden lg:block absolute left-4 right-4 top-[11px] h-[1.5px] bg-[#CCB6DA]" />
                 <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5 lg:gap-3">
-                  {ROUTE_STOPS.map((stop) => {
+                  {routeStops.map((stop) => {
                     const selected = stop.id === activeStop.id;
                     return (
                       <button
                         key={stop.id}
                         type="button"
-                        onClick={() => setActiveStop(stop)}
+                        onClick={() => setActiveStopId(stop.id)}
                         className="group relative flex lg:flex-col items-center lg:items-start gap-4 lg:gap-3 text-left flex-1 focus-visible:outline-2 focus-visible:outline-[#62317B] rounded"
                       >
                         <span
@@ -774,7 +662,7 @@ export function PublicWorkflowPage({
           </div>
 
           <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 pt-10 border-t border-[#EFE7F4]">
-            {ROUTE_STOPS.map((stop, idx) => (
+            {routeStops.map((stop, idx) => (
               <div key={stop.id} className="space-y-2">
                 <p className="font-mono text-[12px] font-semibold text-[#62317B]">
                   0{idx + 1}
@@ -796,14 +684,14 @@ export function PublicWorkflowPage({
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="max-w-2xl space-y-3">
                 <h2 className="ts-title text-[clamp(1.85rem,3.4vw,2.75rem)] text-[#3A1C4A]">
-                  Four workspaces sharing one live ledger.
+                  {t('workflow.workspacesTitle')}
                 </h2>
                 <p className="text-[15.5px] text-[#62317B] leading-relaxed">
-                  Instead of fragmented phone calls, WhatsApp messages, and paper slips, every participant reads and updates the exact same referral record—scoped strictly to their role and stage permissions.
+                  {copy.workspacesSubtitle}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2" role="tablist" aria-label="Workspace roles">
-                {ROLE_VIEWS.map((role) => {
+                {roleViews.map((role) => {
                   const active = role.persona === activeRole.persona;
                   return (
                     <button
@@ -811,7 +699,7 @@ export function PublicWorkflowPage({
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => setActiveRole(role)}
+                      onClick={() => setActiveRolePersona(role.persona)}
                       className={`px-4 py-2 rounded-full text-[13.5px] font-medium transition-colors whitespace-nowrap ${
                         active
                           ? 'bg-[#3A1C4A] text-white'
@@ -855,7 +743,7 @@ export function PublicWorkflowPage({
             </div>
 
             <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8 pt-10 border-t border-[#EFE7F4]">
-              {ROLE_VIEWS.map((role) => (
+              {roleViews.map((role) => (
                 <div key={role.persona} className="space-y-2.5">
                   <h3 className="font-display font-semibold text-[18px] text-[#3A1C4A]">
                     {role.label}
@@ -882,67 +770,51 @@ export function PublicWorkflowPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             <div className="lg:col-span-5 space-y-4">
               <h2 className="ts-title text-[clamp(1.85rem,3.4vw,2.75rem)] text-[#3A1C4A]">
-                Anonymized until accepted.
+                {t('workflow.privacyTitle')}
               </h2>
               <p className="text-[16px] text-[#62317B] leading-relaxed">
-                Unchosen specialists never see personal identifiers or prescription photos. Access unlocks strictly for the clinician who claims the case or is selected by the patient.
+                {copy.privacyBody}
               </p>
               <p className="text-[14.5px] text-[#62317B] leading-relaxed">
-                Before any broadcast leaves the referring clinic, explicit patient consent is logged. Only minimal clinical triage context is shared with matching NMC-verified specialists in the wave. Once a single specialist accepts—winning an atomic database lock—all other open offers close automatically so sensitive records are never exposed to multiple facilities.
+                {copy.privacyDetail}
               </p>
             </div>
 
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-10">
               <div className="pt-5 border-t-2 border-[#CCB6DA] space-y-3">
                 <h3 className="font-display font-semibold text-[17px] text-[#3A1C4A]">
-                  During broadcast
+                  {copy.duringBroadcast}
                 </h3>
                 <ul className="space-y-2.5 text-[14.5px] text-[#62317B]">
-                  <li>Age, sex, city, and specialty</li>
-                  <li>Clinical urgency level</li>
-                  <li>Anonymized triage summary</li>
-                  <li>Whether a prescription is attached</li>
+                  {copy.duringList.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
                 </ul>
               </div>
               <div className="pt-5 border-t-2 border-[#62317B] space-y-3">
                 <h3 className="font-display font-semibold text-[17px] text-[#3A1C4A]">
-                  After confirmation
+                  {copy.afterConfirmation}
                 </h3>
                 <ul className="space-y-2.5 text-[14.5px] text-[#3A1C4A]">
-                  <li>Full patient name, phone, and ABHA ID</li>
-                  <li>Complete clinical notes and short message</li>
-                  <li>15-minute signed prescription URL</li>
-                  <li>Direct referring clinician contact</li>
+                  {copy.afterList.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
                 </ul>
               </div>
             </div>
           </div>
 
           <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 pt-10 border-t border-[#E2D5EA]">
-            <div className="space-y-2">
-              <h3 className="font-display font-semibold text-[16px] text-[#3A1C4A]">
-                Explicit patient consent
-              </h3>
-              <p className="text-[14px] text-[#62317B] leading-relaxed">
-                Every referral requires a recorded consent confirmation before the broadcast begins, defining the scope of data shared with the receiving clinician.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-display font-semibold text-[16px] text-[#3A1C4A]">
-                Time-limited signed URLs
-              </h3>
-              <p className="text-[14px] text-[#62317B] leading-relaxed">
-                Uploaded prescription images remain encrypted and are only served via 15-minute signed URLs to the assigned specialist after acceptance.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-display font-semibold text-[16px] text-[#3A1C4A]">
-                Append-only audit trail
-              </h3>
-              <p className="text-[14px] text-[#62317B] leading-relaxed">
-                Every broadcast, view, decline, atomic claim, fallback choice, and outcome note is permanently logged for NHRF governance review.
-              </p>
-            </div>
+            {copy.pillars.map((pillar) => (
+              <div key={pillar.title} className="space-y-2">
+                <h3 className="font-display font-semibold text-[16px] text-[#3A1C4A]">
+                  {pillar.title}
+                </h3>
+                <p className="text-[14px] text-[#62317B] leading-relaxed">
+                  {pillar.body}
+                </p>
+              </div>
+            ))}
           </div>
 
           <div className="mt-12 pt-8 border-t border-[#E2D5EA] flex flex-wrap items-center gap-3">
@@ -951,14 +823,14 @@ export function PublicWorkflowPage({
               onClick={() => onSelectPersona('patient_aarav')}
               className="ts-button"
             >
-              <span>Patient Sign In / Book Appointment</span>
+              <span>{t('hero.ctaPrimary')}</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('/directory')}
               className="ts-button-ghost"
             >
-              Browse verified directory
+              {t('hero.ctaSecondary')}
             </button>
           </div>
         </section>
@@ -974,7 +846,8 @@ export function PublicInfoPage({
   onNavigate: (path: string) => void;
   onSelectPersona: (persona: DemoPersonaKey) => void;
 }) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const infoCopy = WORKFLOW_COPY_BY_LANG[lang];
   return (
     <div className="bg-[#FAF7FC] text-[#3A1C4A]">
       <div className="max-w-[1240px] mx-auto w-full">
@@ -1002,13 +875,13 @@ export function PublicInfoPage({
               {t('info.aboutTitle')}
             </h2>
             <p className="text-[16px] text-[#62317B] leading-relaxed">
-              &ldquo;For the doctors, by the doctors, and with the doctors.&rdquo; Our expert team is here to provide thoughtful, evidence-based care for your entire family—connecting referring clinicians, NMC-verified specialists, patients, and governance teams on one transparent, consent-first referral network.
+              {infoCopy.infoMission}
             </p>
             <p className="text-[13.5px] font-medium tracking-[0.04em] uppercase text-[#C86774] pt-1">
-              Empathy &middot; Comfort &middot; Expertise &middot; Family &middot; Hope
+              {infoCopy.infoValues}
             </p>
             <p className="text-[14px] italic text-[#7C5A8E]">
-              &ldquo;Care with a Gentle Touch&rdquo; &middot; &ldquo;Healing Begins with Comfort&rdquo;
+              {infoCopy.infoTaglines}
             </p>
             <div className="pt-3 flex flex-wrap gap-3">
               <button
@@ -1016,7 +889,7 @@ export function PublicInfoPage({
                 onClick={() => onNavigate('/workflow')}
                 className="ts-button inline-flex items-center gap-2"
               >
-                <span>Open detailed Workflow</span>
+                <span>{t('info.openWorkflow')}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -1024,7 +897,7 @@ export function PublicInfoPage({
                 onClick={() => onSelectPersona('patient_aarav')}
                 className="ts-button-ghost"
               >
-                Patient Sign In
+                {t('info.patientSignIn')}
               </button>
             </div>
           </div>
@@ -1044,6 +917,7 @@ export function PublicDirectoryPage({
   const [search, setSearch] = useState('');
   const [specialty, setSpecialty] = useState('ALL');
   const [city, setCity] = useState('ALL');
+  const { t } = useLanguage();
 
   useEffect(() => {
     setLoading(true);
@@ -1065,10 +939,10 @@ export function PublicDirectoryPage({
     <div className="max-w-[1280px] mx-auto px-5 lg:px-10 py-10 space-y-8">
       <div className="max-w-2xl">
         <h1 className="ts-title text-[clamp(1.9rem,3.5vw,2.75rem)] text-[#3A1C4A]">
-          Verified specialist directory
+          {t('dir.title')}
         </h1>
         <p className="text-[15.5px] text-[#62317B] mt-2.5 leading-relaxed">
-          NMC-verified clinicians accepting closed-loop referrals across India. Zero commissions or paid ranking.
+          {t('dir.subtitle')}
         </p>
       </div>
 
@@ -1080,7 +954,7 @@ export function PublicDirectoryPage({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search doctor name, hospital, or sub-specialty..."
+            placeholder={t('dir.searchPlaceholder')}
             className="nhfr-field h-10 pl-10 pr-3"
           />
         </div>
@@ -1191,10 +1065,11 @@ export function PublicDirectoryPage({
 }
 
 export function DemoRolesPage({ onSelectPersona }: { onSelectPersona: (persona: DemoPersonaKey) => void }) {
+  const { t } = useLanguage();
   return (
     <main className="max-w-[720px] mx-auto px-5 lg:px-10 py-14 lg:py-20">
-      <h1 className="ts-title text-[clamp(2rem,3.6vw,2.9rem)] text-[#3A1C4A]">Choose a demo role</h1>
-      <p className="mt-3 text-[15.5px] text-[#62317B]">Try the referral workflow with fictional data.</p>
+      <h1 className="ts-title text-[clamp(2rem,3.6vw,2.9rem)] text-[#3A1C4A]">{t('demo.chooseRole')}</h1>
+      <p className="mt-3 text-[15.5px] text-[#62317B]">{t('demo.fictional')}</p>
       <div className="mt-7 divide-y divide-[#E2D5EA] rounded-2xl border border-[#E2D5EA] bg-white overflow-hidden">
         {PERSONA_OPTIONS.map((option) => (
           <button
@@ -1204,7 +1079,7 @@ export function DemoRolesPage({ onSelectPersona }: { onSelectPersona: (persona: 
             className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F6F1FA] transition-colors"
           >
             <span className="min-w-0">
-              <span className="block text-[15px] font-semibold text-[#3A1C4A]">{option.label}</span>
+              <span className="block text-[15px] font-semibold text-[#3A1C4A]">{t(`persona.${option.key}`)}</span>
               <span className="block text-[13px] text-[#7C5A8E] mt-0.5">{option.sub}</span>
             </span>
             <ArrowRight className="w-4 h-4 shrink-0 text-[#62317B]" />
