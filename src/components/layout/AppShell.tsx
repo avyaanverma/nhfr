@@ -36,7 +36,7 @@ export const PERSONA_OPTIONS: { key: DemoPersonaKey; label: string; sub: string;
   { key: 'dr_patel', label: 'Dr. Patel (Receiving #1)', sub: 'Cardiology · Manipal', defaultPath: '/provider/pool' },
   { key: 'dr_nair', label: 'Dr. Nair (Receiving #2)', sub: 'Cardiology · Narayana', defaultPath: '/provider/pool' },
   { key: 'patient_aarav', label: 'Patient (Aarav)', sub: 'Patient Portal · Bengaluru', defaultPath: '/patient/dashboard' },
-  { key: 'nhfr_admin', label: 'NHRF Admin', sub: 'Governance & Audit', defaultPath: '/admin/verification' },
+  { key: 'nhfr_admin', label: 'NHRS Admin', sub: 'Governance & Audit', defaultPath: '/admin/verification' },
 ];
 
 export function getNavForRole(role: UserRole): NavItem[] {
@@ -134,20 +134,18 @@ export function AppShell({
                 N
               </span>
             ) : (
-              <div className="min-w-0 flex items-center gap-2">
-                <img
-                  src="/assets/pixiclinic-logo.png"
-                  alt="PixiClinic & Hospital logo"
-                  className="h-8 w-auto object-contain shrink-0"
-                />
-                <div className="min-w-0">
-                  <span className="block font-display font-bold text-[1.05rem] tracking-[-0.025em] text-[#3A1C4A] leading-tight">
-                    NHRF
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-display font-bold text-[1.2rem] tracking-[-0.025em] text-[#3A1C4A]">
+                    NHRS
                   </span>
-                  <p className="text-[9.5px] text-[#7C5A8E] truncate">
-                    by PixiClinic
-                  </p>
+                  <span className="text-[11px] text-[#7C5A8E] truncate">
+                    {t('brand.byPixiClinic')}
+                  </span>
                 </div>
+                <p className="text-[10.5px] text-[#7C5A8E] truncate">
+                  {t('brand.fullName')}
+                </p>
               </div>
             )}
           </button>
@@ -174,6 +172,21 @@ export function AppShell({
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = currentPath === item.path || currentPath.startsWith(item.path + '/');
+            const labelMap: Record<string, string> = {
+              'doc-dash': t('nav.overview'),
+              'doc-new': t('nav.newReferral'),
+              'prov-new': t('nav.newReferral'),
+              'prov-sent': t('nav.sentReferrals'),
+              'pub-dir': t(actor.role === 'PATIENT' ? 'nav.findSpecialists' : 'nav.directory'),
+              'prov-pool': t('nav.incomingPool'),
+              'prov-assigned': t('nav.assignedCases'),
+              'pat-dash': t('nav.myReferrals'),
+              'adm-ver': t('nav.verification'),
+              'adm-ref': t('nav.assignments'),
+              'adm-rules': t('nav.broadcastRules'),
+              'adm-ana': t('nav.analyticsAudit'),
+            };
+            const translatedLabel = labelMap[item.id] ?? item.label;
             return (
               <button
                 key={item.id}
@@ -182,7 +195,7 @@ export function AppShell({
                   onNavigate(item.path);
                   setMobileOpen(false);
                 }}
-                title={collapsed ? item.label : undefined}
+                title={collapsed ? translatedLabel : undefined}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-[14px] transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-[#62317B] text-white font-medium'
@@ -190,7 +203,7 @@ export function AppShell({
                 }`}
               >
                 <Icon className="w-[17px] h-[17px] shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && <span className="truncate">{translatedLabel}</span>}
               </button>
             );
           })}
@@ -200,8 +213,8 @@ export function AppShell({
           {!collapsed && (
             <div className="px-1">
               <p className="text-[13px] font-semibold text-[#3A1C4A] truncate">{actor.fullName}</p>
-              <p className="text-[12px] text-[#7C5A8E] truncate capitalize">
-                {actor.role.replace(/_/g, ' ').toLowerCase()}
+              <p className="text-[12px] text-[#7C5A8E] truncate">
+                {t(`role.${actor.role}`)}
               </p>
             </div>
           )}
@@ -250,7 +263,7 @@ export function AppShell({
               >
                 {PERSONA_OPTIONS.map((p) => (
                   <option key={p.key} value={p.key}>
-                    {p.label}
+                    {t(`persona.${p.key}`)}
                   </option>
                 ))}
               </select>
@@ -294,7 +307,7 @@ export function AppShell({
               <div className="flex items-center gap-2.5">
                 <Bell className="w-4 h-4 text-[#62317B]" />
                 <h2 className="font-display font-semibold text-base text-[#3A1C4A]">
-                  Notifications
+                  {t('notif.title')}
                 </h2>
               </div>
               <div className="flex items-center gap-3">
@@ -305,7 +318,7 @@ export function AppShell({
                     className="text-xs font-medium text-[#62317B] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    Mark all read
+                    {t('notif.markAllRead')}
                   </button>
                 )}
                 <button
@@ -321,7 +334,7 @@ export function AppShell({
             <div className="flex-1 overflow-y-auto divide-y divide-[#E4ECE8]">
               {notifications.length === 0 ? (
                 <div className="p-10 text-center text-sm text-[#7C5A8E]">
-                  No notifications for this workspace yet.
+                  {t('notif.empty')}
                 </div>
               ) : (
                 notifications.map((n) => (

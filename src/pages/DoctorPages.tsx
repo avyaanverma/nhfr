@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { apiRequest, compressPrescriptionImage } from '../lib/api.ts';
+import { useLanguage } from '../lib/i18n.tsx';
 import {
   CountdownTimer,
   PrescriptionLightbox,
@@ -47,6 +48,7 @@ export function DoctorDashboardPage({
   onNavigate: (path: string) => void;
   workspace?: ReferralWorkspace;
 }) {
+  const { t } = useLanguage();
   const [referrals, setReferrals] = useState<ReferralSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -83,7 +85,7 @@ export function DoctorDashboardPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
-            {workspace === '/doctor' ? 'Referring clinician console' : 'Sent referrals'}
+            {t(workspace === '/doctor' ? 'pageTitle.doctorDashboard' : 'pageTitle.providerSent')}
           </h2>
           <p className="text-[15px] text-[#62317B] mt-1.5">
             Track live broadcast pools, specialist confirmations, and closed-loop patient outcomes.
@@ -250,6 +252,7 @@ export function NewReferralPage({
   onNavigate: (path: string) => void;
   onToast: (msg: string) => void;
 }) {
+  const { t } = useLanguage();
   const [patients, setPatients] = useState<PatientRecord[]>([]);
   const [doctors, setDoctors] = useState<DirectoryDoctor[]>([]);
   const [patientMode, setPatientMode] = useState<'existing' | 'id' | 'new'>(initialPatientId ? 'existing' : 'id');
@@ -380,7 +383,7 @@ export function NewReferralPage({
         </button>
         <div>
           <h2 className="ts-title text-[clamp(1.6rem,2.8vw,2.2rem)] text-[#3A1C4A]">
-            Create broadcast referral
+            {t('pageTitle.doctorNew')}
           </h2>
           <p className="text-[14.5px] text-[#62317B] mt-1">
             Anonymized triage broadcasts first. Patient details and prescription unlock strictly for the claiming specialist.
@@ -910,6 +913,7 @@ export function LiveBroadcastRoomPage({
   onNavigate: (path: string) => void;
   onToast: (msg: string) => void;
 }) {
+  const { t } = useLanguage();
   const [referral, setReferral] = useState<ReferralSummary | null>(null);
   const [events, setEvents] = useState<ReferralEventItem[]>([]);
   const [prescriptionUrl, setPrescriptionUrl] = useState<string | null>(null);

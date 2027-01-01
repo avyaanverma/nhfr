@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
+import { useLanguage } from '../lib/i18n.tsx';
 import {
   CountdownTimer,
   PrescriptionLightbox,
@@ -28,6 +29,7 @@ export function ProviderPoolPage({
   onNavigate: (path: string) => void;
   onToast: (msg: string) => void;
 }) {
+  const { t } = useLanguage();
   const [accepting, setAccepting] = useState(true);
   const [specialty, setSpecialty] = useState('');
   const [offers, setOffers] = useState<ProviderOfferItem[]>([]);
@@ -131,10 +133,10 @@ export function ProviderPoolPage({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#E2D5EA]">
         <div>
           <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
-            Incoming referral pool
+            {t('pageTitle.providerPool')}
           </h2>
           <p className="text-[14.5px] text-[#62317B] mt-1.5">
-            {specialty || 'Specialist'} queue · Anonymized triage until first-to-accept confirmation.
+            {specialty || t('provider.specialist')} {t('provider.queueSuffix')}
           </p>
         </div>
 
@@ -149,7 +151,7 @@ export function ProviderPoolPage({
                   urgencyFilter === f ? 'bg-white text-[#3A1C4A]' : 'text-[#62317B]'
                 }`}
               >
-                {f === 'ALL' ? 'All offers' : f === 'URGENT' ? 'Urgent' : 'Routine'}
+                {f === 'ALL' ? t('provider.allOffers') : f === 'URGENT' ? t('urgency.URGENT') : t('urgency.ROUTINE')}
               </button>
             ))}
           </div>
@@ -172,7 +174,7 @@ export function ProviderPoolPage({
                 : 'bg-[#F3ECF7] text-[#62317B]'
             }`}
           >
-            {accepting ? 'Accepting referrals: Online' : 'Accepting referrals: Paused'}
+            {accepting ? t('provider.online') : t('provider.paused')}
           </button>
         </div>
       </div>
@@ -187,17 +189,17 @@ export function ProviderPoolPage({
       ) : visibleOffers.length === 0 ? (
         <div className="py-16 text-center space-y-4">
           <p className="text-[16px] font-medium text-[#3A1C4A]">
-            No pending broadcast offers right now.
+            {t('provider.emptyTitle')}
           </p>
           <p className="text-[14px] text-[#7C5A8E] max-w-md mx-auto">
-            New matching referrals appear here automatically. Review confirmed referrals in Assigned cases.
+            {t('provider.emptyBody')}
           </p>
           <button
             type="button"
             onClick={() => onNavigate('/provider/assigned')}
             className="ts-button-ghost"
           >
-            View assigned cases
+            {t('provider.viewAssigned')}
           </button>
         </div>
       ) : (
@@ -215,7 +217,7 @@ export function ProviderPoolPage({
                 <div className="lg:col-span-8 space-y-3">
                   {isLost && (
                     <div className="inline-block px-3 py-1.5 rounded-full bg-[#F3ECF7] text-[#62317B] text-[12px] font-semibold">
-                      Already claimed by another specialist
+                      {t('provider.alreadyClaimed')}
                     </div>
                   )}
 
@@ -225,7 +227,7 @@ export function ProviderPoolPage({
                       {offer.referralCode}
                     </span>
                     <span className="text-[12.5px] text-[#7C5A8E]">
-                      Ends in <CountdownTimer deadlineIso={offer.responseDeadlineAt} compact />
+                      {t('provider.endsIn')} <CountdownTimer deadlineIso={offer.responseDeadlineAt} compact />
                     </span>
                   </div>
 
@@ -238,17 +240,17 @@ export function ProviderPoolPage({
                   </p>
 
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-[#7C5A8E]">
-                    <span>From: {offer.referringFacility}</span>
+                    <span>{t('provider.from')} {offer.referringFacility}</span>
                     {offer.hasPrescription && (
                       <span className="inline-flex items-center gap-1.5 text-[#62317B] font-medium">
                         <Lock className="w-3.5 h-3.5" />
-                        Prescription attached
+                        {t('provider.prescriptionAttached')}
                       </span>
                     )}
                     {offer.hasShortMessage && (
                       <span className="inline-flex items-center gap-1.5 text-[#62317B] font-medium">
                         <MessageSquare className="w-3.5 h-3.5" />
-                        Note included
+                        {t('provider.noteIncluded')}
                       </span>
                     )}
                   </div>
@@ -257,7 +259,7 @@ export function ProviderPoolPage({
                   {declineTargetId === offer.referralId && (
                     <div className="mt-4 p-4 rounded-xl bg-[#F6F1FA] space-y-2.5 max-w-md">
                       <label className="block text-[12.5px] font-medium text-[#3A1C4A]">
-                        Decline reason
+                        {t('provider.declineReason')}
                       </label>
                       <input
                         type="text"
@@ -271,14 +273,14 @@ export function ProviderPoolPage({
                           onClick={() => setDeclineTargetId(null)}
                           className="px-3 py-1.5 text-[12.5px] text-[#62317B]"
                         >
-                          Cancel
+                          {t('provider.cancel')}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeclineSubmit(offer.referralId)}
                           className="px-3.5 py-1.5 rounded-full bg-[#62317B] text-white text-[12.5px] font-medium"
                         >
-                          Confirm decline
+                          {t('provider.confirmDecline')}
                         </button>
                       </div>
                     </div>
@@ -287,13 +289,13 @@ export function ProviderPoolPage({
                   {infoTargetId === offer.referralId && (
                     <div className="mt-4 p-4 rounded-xl bg-[#F6F1FA] space-y-2.5 max-w-md">
                       <label className="block text-[12.5px] font-medium text-[#3A1C4A]">
-                        Question for referring clinician
+                        {t('provider.askQuestionLabel')}
                       </label>
                       <input
                         type="text"
                         value={infoNote}
                         onChange={(e) => setInfoNote(e.target.value)}
-                        placeholder="e.g., Is latest troponin or echo report available?"
+                        placeholder={t('provider.askQuestionPlaceholder')}
                         className="nhfr-field h-9 px-3 text-[13px]"
                       />
                       <div className="flex justify-end gap-2">
@@ -302,14 +304,14 @@ export function ProviderPoolPage({
                           onClick={() => setInfoTargetId(null)}
                           className="px-3 py-1.5 text-[12.5px] text-[#62317B]"
                         >
-                          Cancel
+                          {t('provider.cancel')}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleInfoSubmit(offer.referralId)}
                           className="px-3.5 py-1.5 rounded-full bg-[#62317B] text-white text-[12.5px] font-medium"
                         >
-                          Send question
+                          {t('provider.sendQuestion')}
                         </button>
                       </div>
                     </div>
@@ -325,7 +327,7 @@ export function ProviderPoolPage({
                     className="ts-button !bg-[#0E6B47] w-full sm:w-auto lg:w-52 gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{isClaiming ? 'Claiming...' : 'Accept referral'}</span>
+                    <span>{isClaiming ? t('provider.claiming') : t('provider.acceptReferral')}</span>
                   </button>
                   <div className="flex gap-2 w-full sm:w-auto lg:w-52">
                     <button
@@ -338,7 +340,7 @@ export function ProviderPoolPage({
                       className="ts-button-ghost flex-1 !min-block-size-[2.5rem] !px-3 !text-[12.5px]"
                     >
                       <XCircle className="w-3.5 h-3.5 shrink-0" />
-                      Decline
+                      {t('provider.decline')}
                     </button>
                     <button
                       type="button"
@@ -350,7 +352,7 @@ export function ProviderPoolPage({
                       className="ts-button-ghost flex-1 !min-block-size-[2.5rem] !px-3 !text-[12.5px]"
                     >
                       <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-                      Ask info
+                      {t('provider.askInfo')}
                     </button>
                   </div>
                 </div>
@@ -368,6 +370,7 @@ export function ProviderAssignedPage({
 }: {
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useLanguage();
   const [cases, setCases] = useState<ReferralSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -383,7 +386,7 @@ export function ProviderAssignedPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
-            Assigned cases
+            {t('pageTitle.providerAssigned')}
           </h2>
           <p className="text-[14.5px] text-[#62317B] mt-1.5">
             Unlocked clinical records for referrals you claimed or were chosen for directly.
@@ -460,6 +463,7 @@ export function ProviderCaseDetailPage({
   onNavigate: (path: string) => void;
   onToast: (msg: string) => void;
 }) {
+  const { t } = useLanguage();
   const [referral, setReferral] = useState<ReferralSummary | null>(null);
   const [prescriptionUrl, setPrescriptionUrl] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);

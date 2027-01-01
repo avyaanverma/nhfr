@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
+import { useLanguage } from '../lib/i18n.tsx';
 import type { DirectoryDoctor, ReferralEventItem, ReferralSummary, SystemRules } from '../types/nhfr.ts';
 
 interface VerificationRow {
@@ -113,6 +114,7 @@ interface AnalyticsData {
 }
 
 export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => void }) {
+  const { t } = useLanguage();
   const [rows, setRows] = useState<VerificationRow[]>([]);
   const [facilitiesList, setFacilitiesList] = useState<FacilityOption[]>([]);
   const [filter, setFilter] = useState<'ALL' | 'PENDING' | 'VERIFIED'>('ALL');
@@ -247,7 +249,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
       <div className="flex flex-wrap items-end justify-between gap-5 pb-6 border-b border-[#E2D5EA]">
         <div>
           <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
-            Provider verification queue
+            {t('pageTitle.adminVerification')}
           </h2>
           <p className="text-[14.5px] text-[#62317B] mt-1.5">
             Evidence-based credential review before specialists enter broadcast pools.
@@ -675,6 +677,7 @@ export function AdminVerificationPage({ onToast }: { onToast: (msg: string) => v
 }
 
 export function AdminRulesPage({ onToast }: { onToast: (msg: string) => void }) {
+  const { t } = useLanguage();
   const [rules, setRules] = useState<SystemRules>({
     default_wave_size: 20,
     wave_escalation_minutes: 5,
@@ -710,7 +713,7 @@ export function AdminRulesPage({ onToast }: { onToast: (msg: string) => void }) 
     <form onSubmit={handleSave} className="max-w-2xl space-y-8">
       <div>
         <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
-          Broadcast and timeout rules
+          {t('pageTitle.adminRules')}
         </h2>
         <p className="text-[14.5px] text-[#62317B] mt-1.5">
           Tune wave fan-out sizing, escalation intervals, and patient-choice fallback deadlines.
@@ -813,6 +816,7 @@ export function AdminRulesPage({ onToast }: { onToast: (msg: string) => void }) 
 }
 
 export function AdminAnalyticsPage({ onToast }: { onToast: (msg: string) => void }) {
+  const { t } = useLanguage();
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [eventFilter, setEventFilter] = useState('ALL');
 
@@ -855,7 +859,7 @@ export function AdminAnalyticsPage({ onToast }: { onToast: (msg: string) => void
     <div className="space-y-10">
       <div>
         <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
-          Network analytics and audit
+          {t('pageTitle.adminAnalytics')}
         </h2>
         <p className="text-[14.5px] text-[#62317B] mt-1.5">
           Real-time closed-loop throughput, fallback conversion, and append-only audit trails.
@@ -1027,6 +1031,7 @@ function formatElapsed(minutes: number): string {
 }
 
 export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void }) {
+  const { t } = useLanguage();
   const [referrals, setReferrals] = useState<AdminReferralRow[]>([]);
   const [doctors, setDoctors] = useState<DirectoryDoctor[]>([]);
   const [doctorListError, setDoctorListError] = useState<string | null>(null);
@@ -1146,7 +1151,7 @@ export function AdminReferralsPage({ onToast }: { onToast: (msg: string) => void
       <div className="flex flex-wrap items-end justify-between gap-5 pb-6 border-b border-[#E2D5EA]">
         <div>
           <h2 className="ts-title text-[clamp(1.75rem,3vw,2.35rem)] text-[#3A1C4A]">
-            Patient assignment queue
+            {t('pageTitle.adminAssignments')}
           </h2>
           <p className="text-[14.5px] text-[#62317B] mt-1.5 max-w-2xl">
             Assign open referrals to verified receiving doctors. The queue checks for unassigned emergency referrals after 30 minutes and regular referrals after 3 hours.

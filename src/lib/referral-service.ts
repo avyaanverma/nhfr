@@ -1649,7 +1649,7 @@ export async function adminAssignDoctor(
           doctorName: doc.fullName,
           previousStatus: existing.status,
           previousDoctorId: existing.assignedDoctorId,
-          note: note || 'Manually assigned by NHRF admin.',
+          note: note || 'Manually assigned by NHRS admin.',
         },
       });
 
@@ -1670,7 +1670,7 @@ export async function adminAssignDoctor(
           referralId: updated.id,
           channel: 'IN_APP',
           title: 'Admin Assigned Referral',
-          body: `NHRF Admin assigned referral ${updated.referralCode} (${updated.specialty}) to you.${note ? ` Note: ${note}` : ''} Clinical notes and prescription unlocked.`,
+          body: `NHRS Admin assigned referral ${updated.referralCode} (${updated.specialty}) to you.${note ? ` Note: ${note}` : ''} Clinical notes and prescription unlocked.`,
         },
       ];
       if (refDoc?.userId) {
@@ -1679,7 +1679,7 @@ export async function adminAssignDoctor(
           referralId: updated.id,
           channel: 'IN_APP',
           title: 'Referral Manually Assigned',
-          body: `NHRF Admin assigned ${updated.referralCode} to ${doc.fullName}.`,
+          body: `NHRS Admin assigned ${updated.referralCode} to ${doc.fullName}.`,
         });
       }
       if (pat?.userId) {
@@ -1688,7 +1688,7 @@ export async function adminAssignDoctor(
           referralId: updated.id,
           channel: 'IN_APP',
           title: 'Specialist Assigned to Your Referral',
-          body: `${doc.fullName} has been assigned to your referral ${updated.referralCode} by NHRF Admin.`,
+          body: `${doc.fullName} has been assigned to your referral ${updated.referralCode} by NHRS Admin.`,
         });
       }
       await tx.insert(notifications).values(notifRows);
